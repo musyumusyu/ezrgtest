@@ -196,10 +196,10 @@ button{font:inherit;cursor:pointer}
 .djv.g span,.djv.g small{background:linear-gradient(#fff6b0,#ffc800 55%,#b87a00);-webkit-background-clip:text;background-clip:text;color:transparent}
 .djv.s span,.djv.s small{background:linear-gradient(#fff,#cfd6dd 55%,#8794a0);-webkit-background-clip:text;background-clip:text;color:transparent}
 .djv.f span{color:#d8d8d8}
-.djs .djrh{height:90px;font-family:AmatSans,system-ui}
+.djs .djrh{height:90px;font-family:AmatSans,system-ui;display:flex;align-items:center;gap:22px;white-space:nowrap}
 .djrv{display:inline-block;font:900 52px/1.2 "Hiragino Mincho ProN","Yu Mincho",serif;padding:2px 26px;border-radius:12px;background:rgba(40,25,10,.88)}
 .djrv.g{background:linear-gradient(#fff6b0,#ffc800 55%,#b87a00);color:#3a2800}.djrv.s{background:linear-gradient(#fff,#cfd6dd 55%,#8794a0);color:#222}.djrv.f{color:#ddd}
-.djrs{display:inline-block;margin-left:24px;font-size:26px;font-weight:700;color:#3a2a10;background:rgba(255,255,255,.8);border-radius:14px;padding:6px 16px}
+.djrs{display:inline-block;flex:none;font-size:26px;white-space:nowrap;font-weight:700;color:#3a2a10;background:rgba(255,255,255,.8);border-radius:14px;padding:6px 16px}
 .djrs b{font-size:34px;font-weight:700}.djrs b.ng{color:#d22}
 .djs .djrr{left:60px;width:800px;height:146px;border-radius:16px;background:rgba(255,252,240,.93);display:flex;align-items:center;gap:20px;padding:0 20px;font-family:AmatSans,system-ui;color:#2b1a0a;box-shadow:0 3px 0 rgba(120,80,20,.35)}
 .djrt{flex:1;min-width:0}.djrn{font-size:34px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.djrt small{font-size:18px;color:#6a5a40}
@@ -3430,7 +3430,8 @@ function showDojoResult(r){
   rebuildSongs();
   ov.style.display='block';ov.className='dojo';infoC.clear();
   const dan=r.dan,sn=DJ.seen[dan.name]||[0,0,0];
-  const head=r.pass?`<span class="djrv ${r.medal}">${esc(dan.name)}合格</span>`:`<span class="djrv f">失敗</span>`;
+  const htx=r.pass?dan.name+'合格':'失敗',hfs=Math.max(24,Math.min(52,Math.floor(430/Math.max(4,[...htx].length)))); // 段位名が長いときは、改行されないよう文字を小さくする
+  const head=`<span class="djrv ${r.pass?r.medal:'f'}" style="font-size:${hfs}px">${esc(htx)}</span>`;
   const row=k=>{
     const s=r.songs[k],c=r.cnt[k],known=k<r.reach||sn[k];
     const jk=known?djJk(s,120):djJk(null,120),ti=known?esc(s.title):'????',d=known?esc(DNAME[dan['d'+(k+1)]]||''):'';
