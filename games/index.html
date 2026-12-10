@@ -2384,8 +2384,9 @@ function settingsUrls(songUrl){
   const m=normSheetUrl(songUrl).match(/^(https:\/\/docs\.google\.com\/spreadsheets\/d\/(?!e\/)[^\/?#]+)\/gviz\/tq/);
   return viaScript.concat(m?SETTINGS_TABS.map(t=>`${m[1]}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(t)}`):[]);
 }
+let SEFAIL=[];
 async function syncSheetSE(net){ // 設定シートのSE音声を、保存済み(IndexedDB)または通信で取得してデコード。戻り値: 全部そろったか
-  const kinds=(SHC.se&&SHC.se.kinds)||{};let ok=true;
+  const kinds=(SHC.se&&SHC.se.kinds)||{};let ok=true;SEFAIL=[];
   for(const [k] of SEK){
     const u=kinds[k]&&kinds[k].url,cur=SE_EMBED[k];
     if(!u){
@@ -2396,7 +2397,7 @@ async function syncSheetSE(net){ // 設定シートのSE音声を、保存済み
     if(cur&&cur.sheet&&cur.url===u&&SEEMB[k])continue;
     let r=null;try{r=await idbGet('sheet:'+k)}catch(e){}
     let ab=r&&r.url===u?r.data:null;
-    if(!ab&&net){try{const res=await fetch(u);if(!res.ok)throw Error('HTTP '+res.status);ab=await res.arrayBuffer();try{await idbPut('sheet:'+k,{url:u,data:ab})}catch(e){}}catch(e){ok=false;continue}}
+    if(!ab&&net){try{const res=await fetch(u);if(!res.ok)throw Error('HTTP '+res.status);ab=await res.arrayBuffer();try{await idbPut('sheet:'+k,{url:u,data:ab})}catch(e){}}catch(e){ok=false;SEFAIL.push(k+': '+((e&&e.message)||'通信エラー')+' '+u);continue}}
     if(!ab){ok=false;continue}
     try{getCtx();SEEMB[k]=await ctx.decodeAudioData(ab.slice(0));SE_EMBED[k]={name:decodeURIComponent(u.split('?')[0].split('/').pop()||'SE'),sheet:true,url:u}}catch(e){ok=false}
   }
@@ -2434,10 +2435,10 @@ async function syncSettings(songUrl){
   normWins();buildWC();normScore();ST={...ST0,...SHC.style};txReapply();
   const ok=await syncSheetSE(true);applySheetSE(ok);
   flushScores();
-  UPD.cfg=`設定シート(${tabName}): 判定${o.n.win}・スコア${o.n.score}・SE${o.n.se}・見た目${o.n.style}項目`+(o.save?'・スコア保存先あり':'')+(ok?'':' ⚠SE音声の一部を取得できません')+(o.warn.length?` ⚠${o.warn.length}件: ${o.warn.slice(0,3).join(' / ')}`:'');
+  UPD.cfg=`設定シート(${tabName}): 判定${o.n.win}・スコア${o.n.score}・SE${o.n.se}・見た目${o.n.style}項目`+(o.save?'・スコア保存先あり':'')+(ok?'':' ⚠SE音声の一部を取得できません'+(SEFAIL.length?'('+SEFAIL.slice(0,2).join(' / ')+')':''))+(o.warn.length?` ⚠${o.warn.length}件: ${o.warn.slice(0,3).join(' / ')}`:'');
 }
-// 読み込み先の差し替え: シートに書かれたURLの /ezrg/games/ を /ezrgtest/games/ に読み替える(テスト用)
-const rwTest=u=>u.replace('/ezrg/games/','/ezrgtest/games/');
+// 参照先のパスに /ezrgtest/ が含まれていたら /ezrg/ に読み替える(データは ezrg 側にだけ置き、testは飛ばして読む)
+function rwTest(u){return u.replace('/ezrgtest/','/ezrg/')}
 function parseSheet(text){
   const rows=parseCSV(text);
   if(rows.length<2)throw Error(`見出しの行しか読み取れませんでした(取得 ${rows.length}行)。公開しているタブが違う/公開直後で反映待ち(最大5分ほど)/データ行が空、のどれかの可能性があります`);
@@ -2575,13 +2576,13 @@ async function downloadPending(){
       }
       const charts={};
       for(const k in sg.chartUrls){
-        const r=await fetch(sg.chartUrls[k],{cache:'no-store'});if(!r.ok)throw Error(`${DNAME[k]}の譜面を取得できません(HTTP ${r.status})`);
+        const r=await fetch(sg.chartUrls[k],{cache:'no-store'});if(!r.ok)throw Error(`${DNAME[k]}の譜面を取得できません(HTTP ${r.status}) ${sg.chartUrls[k]}`);
         let c;try{c=JSON.parse((await r.text()).replace(/^\uFEFF/,''))}catch(e){throw Error(`${DNAME[k]}の譜面JSONが壊れています`)}
         try{validate(c)}catch(e){throw Error(`${DNAME[k]}: ${e.message}`)}
         charts[k]=c;
       }
       let audio=null;
-      if(sg.audioUrl){const r=await fetch(sg.audioUrl);if(!r.ok)throw Error(`曲ファイルを取得できません(HTTP ${r.status})`);audio=await r.arrayBuffer()}
+      if(sg.audioUrl){const r=await fetch(sg.audioUrl);if(!r.ok)throw Error(`曲ファイルを取得できません(HTTP ${r.status}) ${sg.audioUrl}`);audio=await r.arrayBuffer()}
       if(audio)await kvPut('audio',{id:sg.id,data:audio});else await kvDel('audio',sg.id);
       const jacket=await fetchJacket(sg.jacketUrl);if(jacket===undefined)JFAIL.push(nm); // 失敗しても曲は保存(ジャケットは次回再試行)
       await kvPut('songs',{id:sg.id,asig:sg.asig,metaSig:sg.metaSig,jsig:jacket===undefined?'':sg.jsig,jacket:jacket||null,...sg.meta,charts});
