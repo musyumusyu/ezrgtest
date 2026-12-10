@@ -736,7 +736,7 @@ const catN=n=>n.pts?'head':n.par?'edge':(n.type==='flick'?'flick':n.type==='trac
 function catCounts(ns){ // 判定カテゴリごとの個数
   const r={},add=(cat,crit)=>{const k=(crit?'c':'')+cat;r[k]=(r[k]||0)+1};
   for(const n of ns){
-    if(n.done||n.type==='damage'||n.type==='guide')continue;
+    if(n.done||n.type==='guide')continue; // ダメージも通常のタップと同じ配点で数える
     if(n.pts){if(n.hrect)add('head',n.hc);n.ticks.forEach((_,i)=>add(n.tsfx[i]?'relay':'tick',n.crit))}
     else add(catN(n),n.crit);
   }
@@ -888,7 +888,7 @@ function autoPlay(t){ // 譜面テストのオート再生: 時刻が来たノ�
   for(const n of notes){
     if(n.done||n.t>t)continue;
     if(n.type==='tap'||n.type==='flick'||n.type==='trace'){n.done=n.head=true;judge('perfect',hcOf(n),undefined,catN(n));se(n)}
-    else if(n.type==='damage'){n.done=true;se(n,'dmgsafe')}
+    else if(n.type==='damage'){n.done=true;judge('perfect',false,undefined,'tap');se(n,'dmgsafe')}
     else if(n.pts&&n.type!=='guide'){
       if(!n.head){n.head=true;judge('perfect',hcOf(n),undefined,catN(n));se(n)}
       while(n.ti<n.ticks.length&&n.ticks[n.ti]<=t){judge('perfect',n.crit,undefined,n.tsfx[n.ti]?'relay':'tick');if(n.tsfx[n.ti])se(n,'trace');n.ti++}
@@ -916,8 +916,8 @@ function update(){
       else if(t>n.t+h[1]){n.done=true;judge('miss',hcOf(n),undefined,catN(n))}
     }else if(n.type==='damage'){
       const h=WC.damage.hit; // 前フレーム〜今フレームが範囲と重なればOK(短い範囲でもフレームの隙間で漏れない)
-      if(t>=n.t-h[0]&&pt<=n.t+h[1]&&hd(n)){n.done=true;combo=0;brk++;lastFL=null;last='damage';lastT=t;se(n,'dmghit');if(BT&&BT.play)BT.pt+=btCfg().damage} // 押してしまった
-      else if(t>n.t+h[1]){n.done=true;se(n,'dmgsafe')} // 押さずに通した
+      if(t>=n.t-h[0]&&pt<=n.t+h[1]&&hd(n)){n.done=true;judge('miss',false,undefined,'tap');se(n,'dmghit');if(BT&&BT.play)BT.pt+=btCfg().damage-(btCfg().miss||0)} // 押してしまった=ミス(コンボが切れる)
+      else if(t>n.t+h[1]){n.done=true;judge('perfect',false,undefined,'tap');se(n,'dmgsafe');if(BT&&BT.play)BT.pt-=btCfg().perfect||0} // 押さずに通した=perfect(コンボに含める)
     }else if(n.type==='guide'){
       if(t>n.t+n.len)n.done=true;
     }else{
@@ -1201,7 +1201,7 @@ function show(fin){
   renderUpd();ttFit();djbPlace();
   ov.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{L=+b.dataset.n;show(false)});
   const d=$('demo');if(d)d.onclick=()=>{custom=null;msg='';show(false)};
-  {const db=$('djb');if(db)db.onclick=dojoEnter}
+  {const db=$('djb');if(db){db.onclick=dojoEnter;djFusLoad().catch(()=>{})}}
   $('hist').onclick=showHist;$('set').onclick=()=>{setBack=()=>show(false);showSet()};if(DEV)$('tune').onclick=startTune;$('go').onclick=()=>playGate(showSelect);$('btl').onclick=()=>showBtEntry();$('tst').onclick=showTest;$('fs').onclick=toggleFS;
   {let c=0,t0=0;ov.querySelector('.ver').onclick=()=>{const n=Date.now();c=n-t0<1500?c+1:1;t0=n;if(c>=7){c=0;try{localStorage.setItem('amatDev',DEV?'':'1')}catch(e){}location.reload()}}}
 }
@@ -2031,8 +2031,8 @@ function toggleFS(){
   }catch(e){fsNote(no)}
 }
 ['fullscreenchange','webkitfullscreenchange'].forEach(k=>document.addEventListener(k,()=>{document.querySelectorAll('.fsb').forEach(b=>b.innerHTML=fsLabel());try{fit()}catch(e){}}));
-document.addEventListener('click',e=>{ // 全画面が勝手に解除されたら、次のタップ(離した後)で全画面に戻す。タッチのみ
-  if(!FSWANT||fsOn()||e.pointerType!=='touch')return;
+document.addEventListener('click',e=>{ // プレイ中に全画面が勝手に解除されたら、次のタップ(離した後)で全画面に戻す。タッチのみ
+  if(!FSWANT||fsOn()||e.pointerType!=='touch'||!run)return; // 戻すのはプレイ中だけ。選曲やタイトルでは、解除したままにできる
   const el=document.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen;
   try{const r=rq&&rq.call(el);if(r&&r.catch)r.catch(()=>{FSWANT=false})}catch(x){FSWANT=false}
 },true);
@@ -2050,15 +2050,15 @@ function barBeats(c){ // 各小節の頭の拍(compileと同じ数え方)。.n=�
   out.n=Math.max(1,out.filter(b=>b<=last+1e-9).length);
   return out;
 }
-function countJudge(ns){ // 実際に判定される数(=最大コンボ)。タップ/フリック/トレース各1、帯ノーツは始点(四角のとき)+8分/中継点。ダメージ・ガイドは数えない
-  let c=0;for(const n of ns){if(n.type==='damage'||n.type==='guide')continue;c+=n.pts?((n.hrect?1:0)+n.ticks.length):1}return c;
+function countJudge(ns){ // 実際に判定される数(=最大コンボ)。タップ/フリック/トレース各1、帯ノーツは始点(四角のとき)+8分/中継点。ガイドは数えない(ダメージはタップと同じに数える)
+  let c=0;for(const n of ns){if(n.type==='guide')continue;c+=n.pts?((n.hrect?1:0)+n.ticks.length):1}return c;
 }
 const JB_NAME={tap:'タップ',flick:'フリック',trace:'トレース',edge:'始点・終点',tick:'8分・中継点'};
 function judgeBreakdown(ns){ // 判定の種類ごとの数 [全体,うちクリティカル]
   const r={tap:[0,0],flick:[0,0],trace:[0,0],edge:[0,0],tick:[0,0]};
   const add=(k,m,crit)=>{r[k][0]+=m;if(crit)r[k][1]+=m};
   for(const n of ns){
-    if(n.type==='damage'||n.type==='guide')continue;
+    if(n.type==='guide')continue;
     if(n.pts){if(n.hrect)add('edge',1,n.hc);add('tick',n.ticks.length,n.crit)}
     else add(n.par?'edge':(n.type==='flick'?'flick':n.type==='trace'?'trace':'tap'),1,n.crit);
   }
@@ -2340,7 +2340,7 @@ function parseSettings(text){
   if(hi<0)return null;
   const hd=rows[hi].map(nh),ik=hd.indexOf('key'),iv=hd.indexOf('value'),i2=hd.indexOf('value2');
   if(iv<0)return null;
-  const o={win:{},score:{w:{},acc:{}},se:{kinds:{}},style:{},save:null,rules:'',blank:[],warn:[],battle:{},text:{},bgm:{},n:{win:0,score:0,se:0,style:0,text:0}};
+  const o={win:{},score:{w:{},acc:{}},se:{kinds:{}},style:{},save:null,rules:'',blank:[],warn:[],battle:{},text:{},bgm:{},fusuma:{},n:{win:0,score:0,se:0,style:0,text:0}};
   const p0Blank=k=>{const m=k.match(/^style\.(\w+)$/);return !!(m&&typeof ST0[m[1]]==='string')}; // 色の行が空 = 文字の値が消えた疑い
   const num=s=>parseFloat(String(s).normalize('NFKC').replace(/,/g,'')),seK=SEK.map(x=>x[0]),skip=(k,why)=>o.warn.push(`${k}: ${why}`);
   for(const r of rows.slice(hi+1)){
@@ -2361,7 +2361,11 @@ function parseSettings(text){
       else skip(key,'未知のキー');
     }else if(p[0]==='se'){
       if(key==='se.volume'){const x=num(v);if(!isFinite(x)){skip(key,'数値ではありません');continue}o.se.vol=Math.min(100,Math.max(0,Math.round(x)));o.n.se++}
-      else if(p.length===3&&seK.includes(p[1])){
+      else if(p.length===3&&p[1]==='fusuma'){ // 襖が閉まる音(1回だけ鳴らす)
+        if(p[2]==='url'){try{const u0=new URL(v,location.href).href;o.fusuma.url=rwTest(u0);o.fusuma.url0=u0}catch(e){skip(key,'URLではありません');continue}}
+        else if(p[2]==='vol'){const x=num(v);if(!isFinite(x)){skip(key,'数値ではありません');continue}o.fusuma.vol=Math.min(100,Math.max(0,Math.round(x)))}
+        else{skip(key,'未知のキー');continue}
+      }else if(p.length===3&&seK.includes(p[1])){
         const d=o.se.kinds[p[1]]=o.se.kinds[p[1]]||{};
         if(p[2]==='url'){const u0=new URL(v,location.href).href;d.url=rwTest(u0);d.url0=u0} // url0=読み替え前(読み替え後で取れないときの予備)
         else if(p[2]==='tone'){if(!SETONE.some(t=>t[0]===v)){skip(key,'音色名が違います('+SETONE.map(t=>t[0]).join('/')+')');continue}d.tone=v}
@@ -2443,7 +2447,7 @@ async function syncSettings(songUrl){
     }catch(e){why.push(`${tn}: 通信できません(${(e&&e.message)||'エラー'})`)}
   }
   if(!o){UPD.cfg=!cands.length?'':(SHC.n?'設定シートを取得できませんでした(前回の値を使用) ':'設定シート未検出 → ')+why.slice(0,2).join(' / ');return}
-  SHC={win:o.win,score:o.score,se:o.se,style:o.style,battle:o.battle,save:o.save,rules:o.rules,text:o.text,bgm:o.bgm,n:o.n};
+  SHC={win:o.win,score:o.score,se:o.se,style:o.style,battle:o.battle,save:o.save,rules:o.rules,text:o.text,bgm:o.bgm,fusuma:o.fusuma,n:o.n};
   try{localStorage.setItem(SCK,JSON.stringify(SHC))}catch(e){}
   normWins();buildWC();normScore();ST={...ST0,...SHC.style};txReapply();
   const ok=await syncSheetSE(true);applySheetSE(ok);
@@ -3280,7 +3284,21 @@ async function syncDojo(songUrl){
 let FUSE=null;
 const fusEl=()=>FUSE||(FUSE=(()=>{const e=document.createElement('div');e.id='fus';e.innerHTML='<i class="fsl"></i><i class="fsr"></i><div class="fc"></div>';document.body.append(e);return e})());
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-const fusClose=async()=>{const e=fusEl();e.classList.add('on');await wait(30);e.classList.add('shut');await wait(540)};
+const DJF={buf:null,url:''};
+async function djFusLoad(){
+  const u=SHC.fusuma&&SHC.fusuma.url;if(!u)return null;
+  if(DJF.buf&&DJF.url===u)return DJF.buf;
+  let r=null;try{r=await idbGet('sheet:fusuma')}catch(e){}
+  let ab=r&&r.url===u?r.data:null;
+  if(!ab){try{let res=await fetch(u).catch(()=>null);const u0=SHC.fusuma.url0;if((!res||!res.ok)&&u0&&u0!==u)res=await fetch(u0);if(!res||!res.ok)throw Error();ab=await res.arrayBuffer();try{await idbPut('sheet:fusuma',{url:u,data:ab})}catch(e){}}catch(e){return null}}
+  try{getCtx();DJF.buf=await ctx.decodeAudioData(ab.slice(0));DJF.url=u;return DJF.buf}catch(e){return null}
+}
+function djFusPlay(){ // 襖が閉まるとき1回だけ
+  const f=SHC.fusuma;if(!f||!f.url)return;
+  const go=b=>{if(!b)return;getCtx();ctx.resume();const so=ctx.createBufferSource(),g=ctx.createGain();so.buffer=b;g.gain.value=Math.max(0,Math.min(1,(f.vol==null?100:f.vol)/100*((CFG.seVol==null?100:CFG.seVol)/100)));so.connect(g);g.connect(ctx.destination);so.start()};
+  if(DJF.buf&&DJF.url===f.url)go(DJF.buf);else djFusLoad().then(go).catch(()=>{});
+}
+const fusClose=async()=>{const e=fusEl();djFusPlay();e.classList.add('on');await wait(30);e.classList.add('shut');await wait(540)};
 const fusOpen=async()=>{const e=fusEl();e.classList.remove('shut');await wait(540);e.classList.remove('on');e.querySelector('.fc').innerHTML=''};
 async function fusCard(html,ms){const c=fusEl().querySelector('.fc');c.innerHTML=html;await wait(30);c.classList.add('show');await wait(ms);c.classList.remove('show');await wait(380)}
 const djJk=(s,z)=>{const [h0,h1]=s?s.hue:[0,0];return `<div class="djjk" style="width:${z}px;height:${z}px;${s?`background:linear-gradient(135deg,hsl(${h0} 85% 68%),hsl(${h1} 85% 74%))`:'background:#999'}">${s&&s.jacket?`<img src="${s.jacket}" alt="" draggable="false" style="object-position:${50+(s.jx||0)}% ${50+(s.jy||0)}%;transform:scale(${s.jz||1})">`:`<b>${s?'♪':'?'}</b>`}</div>`};
