@@ -13,6 +13,8 @@ const SHELL = [
   './fonts/amat-sans-700.woff',
   './fonts/amat-serif-r.woff',
   './fonts/amat-mono.woff',
+  './fonts/brush.woff2',
+  './fonts/brush.ttf',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/maskable-512.png',
