@@ -146,8 +146,8 @@ button{font:inherit;cursor:pointer}
 .scr::after{content:'';position:absolute;left:27%;width:46%;bottom:-10px;height:11px;background:#141414;border-radius:1px 1px 4px 4px}
 .scr i{position:absolute;left:-2px;right:-2px;top:47%;height:9%;background:#6a4a1e;box-shadow:0 0 0 1px rgba(0,0,0,.3)}
 #ov.dojo{background:#000;overflow:hidden}
-.djs .djsn{left:18px;top:40px;padding:2px 18px;border-radius:20px;background:rgba(255,255,255,.88);font:700 28px/1.4 AmatSans,system-ui;color:#5a3a10}
-.djs .djbg{left:95px;top:486px;height:34px;padding:0 20px;border-radius:17px;background:#ff8fd0;color:#fff;font-weight:700;font-size:16px;box-shadow:0 3px 0 #c0408f;cursor:pointer}
+.djs .djsn{left:78px;top:18px;padding:2px 18px;border-radius:20px;background:rgba(255,255,255,.88);font:700 28px/1.4 AmatSans,system-ui;color:#5a3a10}
+.djs .djbg{left:16px;top:8px;width:50px;height:58px;padding:0;background:none;cursor:pointer;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}.djs .djbg svg{width:100%;height:100%}
 .djs .djbh{left:50px;top:20px;font:900 44px/1.2 "Hiragino Mincho ProN","Yu Mincho",serif;color:#3a2a10;background:rgba(255,255,255,.85);border-radius:14px;padding:2px 22px}
 .djs .djbl{left:50px;top:84px;width:820px;height:515px;overflow-y:auto;-webkit-overflow-scrolling:touch;background:rgba(255,252,240,.92);border-radius:16px;padding:8px 22px;box-sizing:border-box}
 .djbs{font:700 28px/1.4 AmatSans,system-ui;margin:10px 0 8px;color:#7a4a1e;border-bottom:3px solid #7a4a1e}
@@ -172,8 +172,8 @@ button{font:inherit;cursor:pointer}
 .djs .djrl::before,.djs .djrl::after{content:'';position:absolute;left:50%;width:32px;height:15px;margin-left:-16px;background:linear-gradient(90deg,#1b1b1b,#565656 42%,#101010);border-radius:6px 6px 3px 3px}
 .djs .djrl::before{top:-15px}.djs .djrl::after{bottom:-15px;border-radius:3px 3px 6px 6px}
 .djs .djfr{box-shadow:inset 0 0 0 3px rgba(0,0,0,.14)}
-.djs .djyo{left:112px;top:84px;width:30px;writing-mode:vertical-rl;font-size:25px;color:#222;letter-spacing:6px;text-align:center}
-.djs .djnm{left:148px;top:44px;width:82px;writing-mode:vertical-rl;color:#111;font-weight:500;line-height:1;text-align:center;letter-spacing:2px}
+.djs .djyo{left:112px;top:44px;width:30px;height:190px;writing-mode:vertical-rl;font-size:25px;color:#222;text-align:center;white-space:nowrap;overflow:visible}
+.djs .djnm{left:148px;top:44px;width:82px;height:190px;white-space:nowrap;writing-mode:vertical-rl;color:#111;font-weight:500;line-height:1;text-align:center;letter-spacing:2px}
 .djs .djjk1{left:291px;top:30px;font-size:35px;color:#222;font-family:AmatSans,system-ui}
 .djs .djjk2{left:291px;font-size:35px;color:#222;font-family:AmatSans,system-ui;white-space:nowrap}
 .djs .djlv{top:180px;width:54px;height:54px;border-radius:50%;background:#f09ae8;border:3px solid #7a2d8a;display:flex;align-items:center;justify-content:center;font:700 26px/1 AmatSans,system-ui;color:#2a0a30;box-shadow:inset 0 -4px 0 rgba(0,0,0,.12)}
@@ -3240,10 +3240,13 @@ function showSelect(){
 // 3曲連続でプレイし、good数・miss数(3曲の合計)が認定条件に収まれば合格。条件の半分以内なら金、ギリギリなら銀。
 const DJK='amatDojo',DJSK='amatDojoSheet',DJCOL=['#7aa957','#6cc6f2','#f0a7f4','#f3c48e','#a98bd8','#e0454a'];
 let DJ={clr:{},seen:{},unl:{},mirD:{}};try{const o=JSON.parse(localStorage.getItem(DJK)||'{}');DJ={...DJ,...o}}catch(e){}
-let DOJO=[];try{DOJO=JSON.parse(localStorage.getItem(DJSK)||'[]')||[]}catch(e){DOJO=[]}
+let DOJOALL=[],DOJO=[]; // DOJOALL=シートの全行(過去の期を含む) / DOJO=今の期(シートの一番下の行の期)の行だけ=挑戦できる段位
 const DJS={sel:0,fresh:-1};
 const dk=d=>d.season?d.season+'/'+d.name:d.name; // 記録のキー(期の列がなければ名前だけ=従来どおり)
 const djSl=d=>d.season||'第1期';
+function djSetRows(all){DOJOALL=all||[];const last=DOJOALL[DOJOALL.length-1],cur=last?djSl(last):'';DOJO=DOJOALL.filter(d=>djSl(d)===cur)}
+const djIdx=d=>DOJOALL.filter(x=>djSl(x)===djSl(d)).indexOf(d); // その期の中での順番(色の既定に使う)
+try{djSetRows(JSON.parse(localStorage.getItem(DJSK)||'[]')||[])}catch(e){djSetRows([])}
 function djMir(d){DJ.mirD=DJ.mirD||{};return DJ.mirD[dk(d)]||(DJ.mirD[dk(d)]=[0,0,0])} // ミラーは段位ごと
 const saveDJ=()=>{try{localStorage.setItem(DJK,JSON.stringify(DJ))}catch(e){}};
 function mergeDJ(o){ // ユーザーデータの引き継ぎ: 合格は良い方、見た曲・解放した曲は足し合わせる
@@ -3265,15 +3268,29 @@ function djBadge(d,i){ // 合格したら、段位の名前・色ごとバッジ
   const key=djSl(d)+'/'+d.name,m=DJ.clr[dk(d)],rk={s:1,g:2};DJ.bdg=DJ.bdg||{};
   const b=DJ.bdg[key];DJ.bdg[key]={s:djSl(d),n:d.name,y:d.yomi,c:djColor(d,i),m:b&&rk[b.m]>rk[m]?b.m:m};
 }
+function djRen(prev,cur){ // 期の名前の変更: 旧い名前の記録・バッジ・一覧を、新しい名前へ移す(すでに新しい名前の分があれば、良い方を残して統合)
+  if(!prev||!cur||prev===cur)return;
+  const pre=prev+'/',npre=cur+'/',rk={s:1,g:2};
+  for(const t of ['clr','seen','mirD','bdg']){const o=DJ[t]||{};for(const k of Object.keys(o)){if(!k.startsWith(pre))continue;const nk=npre+k.slice(pre.length);
+    if(t==='clr'){if(!o[nk]||(rk[o[k]]||0)>(rk[o[nk]]||0))o[nk]=o[k]}
+    else if(t==='bdg'){const v={...o[k],s:cur};if(!o[nk]||(rk[v.m]||0)>(rk[o[nk].m]||0))o[nk]=v}
+    else if(t==='seen'){const a=o[nk]||[0,0,0],b=o[k]||[];o[nk]=[0,1,2].map(i=>a[i]||b[i]?1:0)}
+    else if(!o[nk])o[nk]=o[k];
+    delete o[k]}}
+  if(DJ.sdans&&DJ.sdans[prev]){if(!DJ.sdans[cur])DJ.sdans[cur]=DJ.sdans[prev];delete DJ.sdans[prev]}
+  if(DJ.sord){const i=DJ.sord.indexOf(prev);if(i>=0){if(DJ.sord.includes(cur))DJ.sord.splice(i,1);else DJ.sord[i]=cur}}
+}
 function djMig(){ // 期の列を足す前の記録を最初の期へ引き継ぎ、記録からバッジを作り、期ごとの段位一覧を覚える
-  if(!DOJO.length)return;DJ.bdg=DJ.bdg||{};DJ.sdans=DJ.sdans||{};DJ.sord=DJ.sord||[];
-  const se0=DOJO[0].season;
+  if(!DOJOALL.length)return;DJ.bdg=DJ.bdg||{};DJ.sdans=DJ.sdans||{};DJ.sord=DJ.sord||[];
+  const se0=DOJOALL[0].season;
   if(se0&&!DJ.legacyDone){
-    for(const d of DOJO){if(d.season!==se0)continue;const nk=dk(d);
+    for(const d of DOJOALL){if(d.season!==se0)continue;const nk=dk(d);
       for(const t of ['clr','seen','mirD']){const o=DJ[t]||{};if(o[d.name]&&!o[nk]){o[nk]=o[d.name];delete o[d.name]}}}
     DJ.legacyDone=1;
   }
-  const by={};DOJO.forEach((d,i)=>{(by[djSl(d)]=by[djSl(d)]||[]).push({n:d.name,y:d.yomi,c:djColor(d,i)});if(DJ.clr[dk(d)])djBadge(d,i)});
+  DJ.renamed=DJ.renamed||{};
+  for(const d of DOJOALL){if(!d.prev||!d.season||d.prev===d.season)continue;const rk=d.prev+'>'+d.season;if(DJ.renamed[rk])continue;djRen(d.prev,d.season);DJ.renamed[rk]=1} // シートの「旧期名」列: 期の名前を変えたときに、旧い名前を書いておく
+  const by={};DOJOALL.forEach((d,i)=>{(by[djSl(d)]=by[djSl(d)]||[]).push({n:d.name,y:d.yomi,c:djColor(d,djIdx(d))});if(DJ.clr[dk(d)])djBadge(d,djIdx(d))});
   for(const se in by){DJ.sdans[se]=by[se];if(!DJ.sord.includes(se))DJ.sord.push(se)}
   saveDJ();
 }
@@ -3281,7 +3298,7 @@ function djMig(){ // 期の列を足す前の記録を最初の期へ引き継�
 const DOJO_TABS=['天照道場','dojo','Dojo','道場'];
 function parseDojo(text){
   const rows=parseCSV(text);
-  const H={name:['name','段位','段位名','名前'],yomi:['yomi','読み','よみ','ふりがな'],color:['color','色'],good:['good','グッド','good上限','good数','グッド上限','グッド数'],miss:['miss','ミス','miss上限','miss数','ミス上限','ミス数'],lv:['lv','level','レベル','表示レベル'],season:['season','期','シーズン','期間']};
+  const H={name:['name','段位','段位名','名前'],yomi:['yomi','読み','よみ','ふりがな'],color:['color','色'],good:['good','グッド','good上限','good数','グッド上限','グッド数'],miss:['miss','ミス','miss上限','miss数','ミス上限','ミス数'],lv:['lv','level','レベル','表示レベル'],season:['season','期','シーズン','期間'],prev:['旧期名','旧期','前の期','前の期名','former','prev','oldseason']};
   for(let k=1;k<=3;k++){H['s'+k]=['song'+k,'曲'+k,k+'曲目','曲名'+k,'title'+k,'曲id'+k,'songid'+k,'id'+k];H['d'+k]=['diff'+k,'難易度'+k,'譜面'+k,k+'曲目難易度','difficulty'+k];H['lv'+k]=['lv'+k,'level'+k,'レベル'+k]}
   let hi=-1,ix={};
   for(let i=0;i<Math.min(rows.length,10);i++){const hh=rows[i].map(nh);if(H.name.some(n=>hh.includes(nh(n)))&&H.good.some(n=>hh.includes(nh(n)))){hi=i;ix={};for(const k in H)ix[k]=hh.findIndex(c=>H[k].some(n=>nh(n)===c));break}}
@@ -3289,7 +3306,7 @@ function parseDojo(text){
   const out=[];
   for(const r of rows.slice(hi+1)){
     const g=k=>ix[k]>=0?String(r[ix[k]]??'').trim():'',name=g('name');if(!name||name[0]==='#')continue;
-    const o={name,season:g('season'),yomi:g('yomi'),color:g('color'),good:parseInt(g('good'))||0,miss:parseInt(g('miss'))||0,lv:[g('lv1'),g('lv2'),g('lv3')]};
+    const o={name,season:g('season'),prev:g('prev'),yomi:g('yomi'),color:g('color'),good:parseInt(g('good'))||0,miss:parseInt(g('miss'))||0,lv:[g('lv1'),g('lv2'),g('lv3')]};
     if(!o.lv.some(Boolean)){const t=g('lv').split(/[\/,、\s]+/).filter(Boolean);o.lv=[t[0]||'',t[1]||'',t[2]||'']}
     let ok=true;for(let k=1;k<=3;k++){o['s'+k]=g('s'+k);o['d'+k]=djDiff(g('d'+k));if(!o['s'+k]||!o['d'+k])ok=false}
     if(ok)out.push(o);
@@ -3306,7 +3323,7 @@ async function syncDojo(songUrl){
     try{
       const r=await fetch(u+(u.includes('?')?'&':'?')+'_='+Date.now(),{cache:'no-store'});if(!r.ok)continue;
       const t=await r.text();if(/^\s*<(!doctype|html)/i.test(t))continue;
-      const o=parseDojo(t);if(o&&o.length){DOJO=o;try{localStorage.setItem(DJSK,JSON.stringify(o))}catch(e){}if($('go')&&ov.className==='title')show(false);return}
+      const o=parseDojo(t);if(o&&o.length){djSetRows(o);try{localStorage.setItem(DJSK,JSON.stringify(o))}catch(e){}if($('go')&&ov.className==='title')show(false);return}
     }catch(e){}
   }
 }
@@ -3347,10 +3364,10 @@ const djJk=(s,z)=>{const [h0,h1]=s?s.hue:[0,0];return `<div class="djjk" style="
 const KUNAI='<svg viewBox="0 0 220 64"><circle cx="20" cy="32" r="13" fill="#ddd" stroke="#666" stroke-width="5"/><circle cx="20" cy="32" r="5" fill="#fff"/><path d="M34 32h22" stroke="#555" stroke-width="7"/><path d="M56 22h60v20H56z" fill="#9a9a9a" stroke="#444" stroke-width="3"/><path d="M62 24l8 16M74 24l8 16M86 24l8 16M98 24l8 16" stroke="#444" stroke-width="3"/><path d="M112 32L150 3l66 29-66 29z" fill="#d9d9d9" stroke="#444" stroke-width="3"/><text x="156" y="40" font-size="22" font-weight="700" text-anchor="middle" fill="#fff" stroke="#444" stroke-width="1.2">挑戦</text></svg>';
 function djBig(){
   const i=DJS.sel,d=DOJO[i];if(!d)return '<div class="a djbig" style="left:95px;top:198px;width:730px;height:273px;background:#fbf2d0;border:6px solid #7aa957;display:flex;align-items:center;justify-content:center;font-size:30px;color:#553">天照道場のシートがまだありません</div>';
-  const c=djColor(d,i),fs=Math.min(78,190/Math.max(2,[...d.name].length)),cl=DJ.clr[dk(d)];
+  const c=djColor(d,i),fs=Math.min(78,190/Math.max(2,[...d.name].length)),cl=DJ.clr[dk(d)],yfs=Math.max(11,Math.min(25,Math.floor(190/(Math.max(1,[...(d.yomi||'')].length)*1.18)))); // よみがなが長いときは、1列に収まるよう文字を小さくする
   return `<div class="a djbig" style="left:95px;top:198px;width:730px;height:273px;--c:${c}">
     <div class="a djfr" style="background:${c}"></div><div class="a djpp"></div><div class="a djbar"></div><div class="a djrl"></div>
-    ${d.yomi?`<div class="a djyo">${esc(d.yomi)}</div>`:''}
+    ${d.yomi?`<div class="a djyo" style="font-size:${yfs}px;letter-spacing:${(yfs*.18).toFixed(1)}px">${esc(d.yomi)}</div>`:''}
     <div class="a djnm" style="font-size:${fs}px">${esc(d.name)}</div>
     <div class="a djjk1">〜認定条件〜</div>
     <div class="a djjk2" style="top:87px">good数　${d.good}以下</div><div class="a djjk2" style="top:130px">miss数　${d.miss}以下</div>
@@ -3360,9 +3377,9 @@ function djBig(){
   </div>`;
 }
 function djRow(){
-  const n=DOJO.length,gap=n>6?Math.min(134,700/(n-1)):134;let h='';
+  const n=DOJO.length,gap=n>6?Math.min(134,700/(n-1)):134,x0=(920-((n-1)*gap+38))/2;let h=''; // 段位が6より少なくても、巻物は真ん中に並べる
   DOJO.forEach((d,i)=>{if(!djVis(i))return;
-    h+=`<button class="a djsc${i===DJS.sel?' sel':''}${i===DJS.fresh?' new':''}" data-i="${i}" style="left:${105+i*gap}px;--c:${djColor(d,i)}"><span class="scr"><b></b><i></i></span></button>`});
+    h+=`<button class="a djsc${i===DJS.sel?' sel':''}${i===DJS.fresh?' new':''}" data-i="${i}" style="left:${x0+i*gap}px;--c:${djColor(d,i)}"><span class="scr"><b></b><i></i></span></button>`});
   return h;
 }
 function djDraw(){const m=$('djm'),r=$('djr');if(!m)return;m.innerHTML=djBig();r.innerHTML=djRow();
@@ -3404,7 +3421,7 @@ function showDojo(){
     +'<div class="a djsj" style="left:0;width:185px"></div><div class="a djsj" style="left:735px;width:185px"></div>'
     
     +'<div class="a djbm"></div><div class="a djsign">天照道場</div>'
-    +'<div class="a djsn">'+esc(DOJO[0]?djSl(DOJO[0]):'')+'</div><button class="a djbg" id="djbg">バッジ</button>'
+    +'<div class="a djsn">'+esc(DOJO[0]?djSl(DOJO[0]):'')+'</div><button class="a djbg" id="djbg" aria-label="バッジ"><svg viewBox="0 0 46 54"><defs><radialGradient id="djg1" cx=".35" cy=".3"><stop offset="0" stop-color="#fff6b8"/><stop offset=".55" stop-color="#ffc928"/><stop offset="1" stop-color="#c58b00"/></radialGradient></defs><path d="M12 33l-7 19 9-5 5 7 5-22z" fill="#d9453f" stroke="#8a1f1b" stroke-width="1.5"/><path d="M34 33l7 19-9-5-5 7-5-22z" fill="#ef6b63" stroke="#8a1f1b" stroke-width="1.5"/><circle cx="23" cy="21" r="19" fill="url(#djg1)" stroke="#8a6200" stroke-width="2"/><circle cx="23" cy="21" r="14" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2"/><path d="M23 9.5l3.4 7 7.6 1.1-5.5 5.3 1.3 7.6-6.8-3.6-6.8 3.6 1.3-7.6L12 17.6l7.6-1.1z" fill="#fff" stroke="#b07a00" stroke-width="1"/></svg></button>'
     +'<div id="djm"></div><div id="djr"></div>'
     +'<div class="a djmr" id="djmr"><span>曲ごとのミラー</span><b data-m="0">1曲目</b><b data-m="1">2曲目</b><b data-m="2">3曲目</b></div>'
     +'<button class="tb ib" id="zhm" data-ns aria-label="ホーム" style="left:743px;width:46px;background:linear-gradient(#69e8a0,#2fbf6e)">'+IC('home')+'</button>'
@@ -3416,17 +3433,19 @@ function showDojo(){
   $('zge').onclick=()=>{setBack=showDojo;showSet()};
   fitSel();djDraw();djBgmStart();
 }
-function showBadges(){
+function showBadges(){ // シートに残っている全段位(過去の期を含む)を、取れたものは色付き・未取得は灰色で出す
   djMig();
   ov.style.display='block';ov.className='dojo';infoC.clear();
-  const bd=DJ.bdg||{};let tot=0,got=0,h='';
-  for(const se of (DJ.sord||[])){
-    const list=(DJ.sdans[se]||[]).slice();
-    for(const k in bd)if(bd[k].s===se&&!list.some(x=>x.n===bd[k].n))list.push({n:bd[k].n,y:bd[k].y,c:bd[k].c});
-    h+=`<div class="djbs">${esc(se)}</div><div class="djbgrid">`+list.map(x=>{const b=bd[se+'/'+x.n];tot++;if(b)got++;
-      return b?`<div class="djbd ${b.m}" style="--c:${b.c}"><span class="dbc">${esc([...b.n][0])}</span><small>${esc(b.n)}</small></div>`:`<div class="djbd no"><span class="dbc">?</span><small>${esc(x.n)}</small></div>`}).join('')+'</div>';
+  const rk={s:1,g:2},seasons=[],mp=new Map();
+  DOJOALL.forEach(d=>{const se=djSl(d);if(!mp.has(se)){mp.set(se,[]);seasons.push(se)}mp.get(se).push(d)});
+  let tot=0,got=0,h='';
+  for(const se of seasons){
+    h+=`<div class="djbs">${esc(se)}</div><div class="djbgrid">`+mp.get(se).map((d,i)=>{tot++;
+      const b=DJ.bdg&&DJ.bdg[se+'/'+d.name],c=DJ.clr[dk(d)],m=b&&c?(rk[b.m]>=rk[c]?b.m:c):(b?b.m:c);
+      if(m)got++;
+      return m?`<div class="djbd ${m}" style="--c:${djColor(d,i)}"><span class="dbc">${esc([...d.name][0])}</span><small>${esc(d.name)}</small></div>`:`<div class="djbd no"><span class="dbc">?</span><small>${esc(d.name)}</small></div>`}).join('')+'</div>';
   }
-  ov.innerHTML='<div id="zs" class="djs"><div class="a djbh">バッジ　'+got+' / '+tot+'</div><div class="a djbl">'+(h||'<div style="padding:30px;font-size:26px;color:#553">まだバッジはありません</div>')+'</div><button class="a djbt" id="djbb" style="left:350px">道場へ戻る</button></div>';
+  ov.innerHTML='<div id="zs" class="djs"><div class="a djbh">バッジ　'+got+' / '+tot+'</div><div class="a djbl">'+(h||'<div style="padding:30px;font-size:26px;color:#553">天照道場のデータがありません</div>')+'</div><button class="a djbt" id="djbb" style="left:350px">道場へ戻る</button></div>';
   $('djbb').onclick=showDojo;fitSel();
 }
 async function dojoEnter(){await fusClose();showDojo();await fusOpen()}
