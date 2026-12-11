@@ -146,6 +146,17 @@ button{font:inherit;cursor:pointer}
 .scr::after{content:'';position:absolute;left:27%;width:46%;bottom:-10px;height:11px;background:#141414;border-radius:1px 1px 4px 4px}
 .scr i{position:absolute;left:-2px;right:-2px;top:47%;height:9%;background:#6a4a1e;box-shadow:0 0 0 1px rgba(0,0,0,.3)}
 #ov.dojo{background:#000;overflow:hidden}
+.djs .djsn{left:18px;top:40px;padding:2px 18px;border-radius:20px;background:rgba(255,255,255,.88);font:700 28px/1.4 AmatSans,system-ui;color:#5a3a10}
+.djs .djbg{left:95px;top:486px;height:34px;padding:0 20px;border-radius:17px;background:#ff8fd0;color:#fff;font-weight:700;font-size:16px;box-shadow:0 3px 0 #c0408f;cursor:pointer}
+.djs .djbh{left:50px;top:20px;font:900 44px/1.2 "Hiragino Mincho ProN","Yu Mincho",serif;color:#3a2a10;background:rgba(255,255,255,.85);border-radius:14px;padding:2px 22px}
+.djs .djbl{left:50px;top:84px;width:820px;height:515px;overflow-y:auto;-webkit-overflow-scrolling:touch;background:rgba(255,252,240,.92);border-radius:16px;padding:8px 22px;box-sizing:border-box}
+.djbs{font:700 28px/1.4 AmatSans,system-ui;margin:10px 0 8px;color:#7a4a1e;border-bottom:3px solid #7a4a1e}
+.djbgrid{display:flex;flex-wrap:wrap;gap:12px 14px;margin-bottom:12px}
+.djbd{width:112px;text-align:center;font-family:AmatSans,system-ui}
+.djbd .dbc{display:flex;width:84px;height:84px;margin:0 auto;border-radius:50%;align-items:center;justify-content:center;font:900 42px/1 "Hiragino Mincho ProN","Yu Mincho",serif;color:#fff;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.55),transparent 48%),var(--c);border:7px solid #c3cad2;box-shadow:0 3px 6px rgba(0,0,0,.35),inset 0 0 0 2px rgba(255,255,255,.5);text-shadow:0 2px 2px rgba(0,0,0,.4);box-sizing:border-box}
+.djbd.g .dbc{border-color:#e8b923;box-shadow:0 0 10px rgba(255,200,40,.8),0 3px 6px rgba(0,0,0,.35),inset 0 0 0 2px rgba(255,255,255,.6)}
+.djbd.no .dbc{background:#bdb7a8;border-color:#9a9484;color:rgba(255,255,255,.55);box-shadow:none;text-shadow:none}
+.djbd small{display:block;font-size:15px;margin-top:4px;color:#3a2a10}.djbd.no small{color:#8a8470}
 @keyframes djdrop{from{transform:translateY(-320px);opacity:0}to{transform:none;opacity:1}}
 #djr .djsc.new{animation:djdrop .7s cubic-bezier(.3,1.35,.5,1) .35s backwards}
 #zs.djs{background:repeating-linear-gradient(90deg,rgba(120,80,20,.14) 0 3px,transparent 3px 46px),#e8bc52;overflow:hidden}
@@ -3231,25 +3242,46 @@ const DJK='amatDojo',DJSK='amatDojoSheet',DJCOL=['#7aa957','#6cc6f2','#f0a7f4','
 let DJ={clr:{},seen:{},unl:{},mirD:{}};try{const o=JSON.parse(localStorage.getItem(DJK)||'{}');DJ={...DJ,...o}}catch(e){}
 let DOJO=[];try{DOJO=JSON.parse(localStorage.getItem(DJSK)||'[]')||[]}catch(e){DOJO=[]}
 const DJS={sel:0,fresh:-1};
-function djMir(d){DJ.mirD=DJ.mirD||{};return DJ.mirD[d.name]||(DJ.mirD[d.name]=[0,0,0])} // ミラーは段位ごと
+const dk=d=>d.season?d.season+'/'+d.name:d.name; // 記録のキー(期の列がなければ名前だけ=従来どおり)
+const djSl=d=>d.season||'第1期';
+function djMir(d){DJ.mirD=DJ.mirD||{};return DJ.mirD[dk(d)]||(DJ.mirD[dk(d)]=[0,0,0])} // ミラーは段位ごと
 const saveDJ=()=>{try{localStorage.setItem(DJK,JSON.stringify(DJ))}catch(e){}};
 function mergeDJ(o){ // ユーザーデータの引き継ぎ: 合格は良い方、見た曲・解放した曲は足し合わせる
   const rk={s:1,g:2};
   for(const k in (o.clr||{}))if(!DJ.clr[k]||(rk[o.clr[k]]||0)>(rk[DJ.clr[k]]||0))DJ.clr[k]=o.clr[k];
   for(const k in (o.seen||{})){const a=DJ.seen[k]||[0,0,0],b=o.seen[k]||[];DJ.seen[k]=[0,1,2].map(i=>a[i]||b[i]?1:0)}
   for(const k in (o.unl||{}))DJ.unl[k]=1;
+  DJ.bdg=DJ.bdg||{};for(const k in (o.bdg||{}))if(!DJ.bdg[k]||(rk[o.bdg[k].m]||0)>(rk[DJ.bdg[k].m]||0))DJ.bdg[k]=o.bdg[k];
+  DJ.sdans=DJ.sdans||{};DJ.sord=DJ.sord||[];for(const se of (o.sord||[])){if(!DJ.sord.includes(se))DJ.sord.push(se);if(!DJ.sdans[se])DJ.sdans[se]=(o.sdans||{})[se]||[]}
   saveDJ();rebuildSongs();
 }
 const djColor=(d,i)=>/^#[0-9a-f]{3,8}$/i.test(String(d&&d.color||'').trim())?String(d.color).trim():DJCOL[i%DJCOL.length];
-const djVis=i=>i===0||!!(DOJO[i-1]&&DJ.clr[DOJO[i-1].name]);
+const djVis=i=>i===0||!!(DOJO[i-1]&&DJ.clr[dk(DOJO[i-1])]);
 const djSong=key=>{key=String(key||'').trim();if(!key)return null;const a=songById(key);if(a)return a;const r=STORE.find(z=>String(z.title).trim()===key)||STORE.find(z=>String(z.title).trim().toLowerCase()===key.toLowerCase());return r?songById(r.id):null}; // 曲はidでも曲名でも指定できる
 const djLv=(d,k)=>{const sg=djSong(d['s'+(k+1)]),c=sg&&sg.lv&&sg.lv[d['d'+(k+1)]];if(!(c>0))return d.lv[k]||'?';const n=Math.floor(c+1e-9);return n+(c-n>=.5-1e-9?'+':'')}; // 整数部分と、.5以上なら+
 const djDiff=v=>{v=String(v||'').trim().toLowerCase();if(!v)return '';const f=DIFFS.find(([k,n])=>k.toLowerCase()===v||n.toLowerCase()===v);return f?f[0]:''};
+// --- バッジ(期ごとの合格の記録。期が替わっても残る) ---
+function djBadge(d,i){ // 合格したら、段位の名前・色ごとバッジとして保存(シートの行が消えても残る)
+  const key=djSl(d)+'/'+d.name,m=DJ.clr[dk(d)],rk={s:1,g:2};DJ.bdg=DJ.bdg||{};
+  const b=DJ.bdg[key];DJ.bdg[key]={s:djSl(d),n:d.name,y:d.yomi,c:djColor(d,i),m:b&&rk[b.m]>rk[m]?b.m:m};
+}
+function djMig(){ // 期の列を足す前の記録を最初の期へ引き継ぎ、記録からバッジを作り、期ごとの段位一覧を覚える
+  if(!DOJO.length)return;DJ.bdg=DJ.bdg||{};DJ.sdans=DJ.sdans||{};DJ.sord=DJ.sord||[];
+  const se0=DOJO[0].season;
+  if(se0&&!DJ.legacyDone){
+    for(const d of DOJO){if(d.season!==se0)continue;const nk=dk(d);
+      for(const t of ['clr','seen','mirD']){const o=DJ[t]||{};if(o[d.name]&&!o[nk]){o[nk]=o[d.name];delete o[d.name]}}}
+    DJ.legacyDone=1;
+  }
+  const by={};DOJO.forEach((d,i)=>{(by[djSl(d)]=by[djSl(d)]||[]).push({n:d.name,y:d.yomi,c:djColor(d,i)});if(DJ.clr[dk(d)])djBadge(d,i)});
+  for(const se in by){DJ.sdans[se]=by[se];if(!DJ.sord.includes(se))DJ.sord.push(se)}
+  saveDJ();
+}
 // --- シート(タブ名: 天照道場 / dojo)の読み込み ---
 const DOJO_TABS=['天照道場','dojo','Dojo','道場'];
 function parseDojo(text){
   const rows=parseCSV(text);
-  const H={name:['name','段位','段位名','名前'],yomi:['yomi','読み','よみ','ふりがな'],color:['color','色'],good:['good','グッド','good上限','good数','グッド上限','グッド数'],miss:['miss','ミス','miss上限','miss数','ミス上限','ミス数'],lv:['lv','level','レベル','表示レベル']};
+  const H={name:['name','段位','段位名','名前'],yomi:['yomi','読み','よみ','ふりがな'],color:['color','色'],good:['good','グッド','good上限','good数','グッド上限','グッド数'],miss:['miss','ミス','miss上限','miss数','ミス上限','ミス数'],lv:['lv','level','レベル','表示レベル'],season:['season','期','シーズン','期間']};
   for(let k=1;k<=3;k++){H['s'+k]=['song'+k,'曲'+k,k+'曲目','曲名'+k,'title'+k,'曲id'+k,'songid'+k,'id'+k];H['d'+k]=['diff'+k,'難易度'+k,'譜面'+k,k+'曲目難易度','difficulty'+k];H['lv'+k]=['lv'+k,'level'+k,'レベル'+k]}
   let hi=-1,ix={};
   for(let i=0;i<Math.min(rows.length,10);i++){const hh=rows[i].map(nh);if(H.name.some(n=>hh.includes(nh(n)))&&H.good.some(n=>hh.includes(nh(n)))){hi=i;ix={};for(const k in H)ix[k]=hh.findIndex(c=>H[k].some(n=>nh(n)===c));break}}
@@ -3257,7 +3289,7 @@ function parseDojo(text){
   const out=[];
   for(const r of rows.slice(hi+1)){
     const g=k=>ix[k]>=0?String(r[ix[k]]??'').trim():'',name=g('name');if(!name||name[0]==='#')continue;
-    const o={name,yomi:g('yomi'),color:g('color'),good:parseInt(g('good'))||0,miss:parseInt(g('miss'))||0,lv:[g('lv1'),g('lv2'),g('lv3')]};
+    const o={name,season:g('season'),yomi:g('yomi'),color:g('color'),good:parseInt(g('good'))||0,miss:parseInt(g('miss'))||0,lv:[g('lv1'),g('lv2'),g('lv3')]};
     if(!o.lv.some(Boolean)){const t=g('lv').split(/[\/,、\s]+/).filter(Boolean);o.lv=[t[0]||'',t[1]||'',t[2]||'']}
     let ok=true;for(let k=1;k<=3;k++){o['s'+k]=g('s'+k);o['d'+k]=djDiff(g('d'+k));if(!o['s'+k]||!o['d'+k])ok=false}
     if(ok)out.push(o);
@@ -3315,7 +3347,7 @@ const djJk=(s,z)=>{const [h0,h1]=s?s.hue:[0,0];return `<div class="djjk" style="
 const KUNAI='<svg viewBox="0 0 220 64"><circle cx="20" cy="32" r="13" fill="#ddd" stroke="#666" stroke-width="5"/><circle cx="20" cy="32" r="5" fill="#fff"/><path d="M34 32h22" stroke="#555" stroke-width="7"/><path d="M56 22h60v20H56z" fill="#9a9a9a" stroke="#444" stroke-width="3"/><path d="M62 24l8 16M74 24l8 16M86 24l8 16M98 24l8 16" stroke="#444" stroke-width="3"/><path d="M112 32L150 3l66 29-66 29z" fill="#d9d9d9" stroke="#444" stroke-width="3"/><text x="156" y="40" font-size="22" font-weight="700" text-anchor="middle" fill="#fff" stroke="#444" stroke-width="1.2">挑戦</text></svg>';
 function djBig(){
   const i=DJS.sel,d=DOJO[i];if(!d)return '<div class="a djbig" style="left:95px;top:198px;width:730px;height:273px;background:#fbf2d0;border:6px solid #7aa957;display:flex;align-items:center;justify-content:center;font-size:30px;color:#553">天照道場のシートがまだありません</div>';
-  const c=djColor(d,i),fs=Math.min(78,190/Math.max(2,[...d.name].length)),cl=DJ.clr[d.name];
+  const c=djColor(d,i),fs=Math.min(78,190/Math.max(2,[...d.name].length)),cl=DJ.clr[dk(d)];
   return `<div class="a djbig" style="left:95px;top:198px;width:730px;height:273px;--c:${c}">
     <div class="a djfr" style="background:${c}"></div><div class="a djpp"></div><div class="a djbar"></div><div class="a djrl"></div>
     ${d.yomi?`<div class="a djyo">${esc(d.yomi)}</div>`:''}
@@ -3364,7 +3396,7 @@ function djbPlace(){ // タイトルの巻物: 道場画面と同じ大きさで
 }
 addEventListener('resize',()=>{if(ov.className==='title')requestAnimationFrame(djbPlace)});
 function showDojo(){
-  rebuildSongs();
+  rebuildSongs();djMig();
   if(!DOJO[DJS.sel]||!djVis(DJS.sel))DJS.sel=0;
   ov.style.display='block';ov.className='dojo';infoC.clear();
   ov.innerHTML='<div id="zs" class="djs">'
@@ -3372,15 +3404,30 @@ function showDojo(){
     +'<div class="a djsj" style="left:0;width:185px"></div><div class="a djsj" style="left:735px;width:185px"></div>'
     
     +'<div class="a djbm"></div><div class="a djsign">天照道場</div>'
+    +'<div class="a djsn">'+esc(DOJO[0]?djSl(DOJO[0]):'')+'</div><button class="a djbg" id="djbg">バッジ</button>'
     +'<div id="djm"></div><div id="djr"></div>'
     +'<div class="a djmr" id="djmr"><span>曲ごとのミラー</span><b data-m="0">1曲目</b><b data-m="1">2曲目</b><b data-m="2">3曲目</b></div>'
     +'<button class="tb ib" id="zhm" data-ns aria-label="ホーム" style="left:743px;width:46px;background:linear-gradient(#69e8a0,#2fbf6e)">'+IC('home')+'</button>'
     +'<button class="tb ib" id="zsn" aria-label="効果音" style="left:800px;width:46px;background:linear-gradient(#ffd56a,#ff9e3d)">'+IC('spk')+'</button>'
     +'<button class="tb ib" id="zge" aria-label="設定" style="left:858px;width:46px;background:linear-gradient(#b6c0d0,#8590a6)">'+IC('gear')+'</button></div>';
   $('zhm').onclick=async()=>{await fusClose();show(false);await fusOpen()};
+  $('djbg').onclick=showBadges;
   $('zsn').onclick=()=>{setBack=showDojo;showSE('sel')};
   $('zge').onclick=()=>{setBack=showDojo;showSet()};
   fitSel();djDraw();djBgmStart();
+}
+function showBadges(){
+  djMig();
+  ov.style.display='block';ov.className='dojo';infoC.clear();
+  const bd=DJ.bdg||{};let tot=0,got=0,h='';
+  for(const se of (DJ.sord||[])){
+    const list=(DJ.sdans[se]||[]).slice();
+    for(const k in bd)if(bd[k].s===se&&!list.some(x=>x.n===bd[k].n))list.push({n:bd[k].n,y:bd[k].y,c:bd[k].c});
+    h+=`<div class="djbs">${esc(se)}</div><div class="djbgrid">`+list.map(x=>{const b=bd[se+'/'+x.n];tot++;if(b)got++;
+      return b?`<div class="djbd ${b.m}" style="--c:${b.c}"><span class="dbc">${esc([...b.n][0])}</span><small>${esc(b.n)}</small></div>`:`<div class="djbd no"><span class="dbc">?</span><small>${esc(x.n)}</small></div>`}).join('')+'</div>';
+  }
+  ov.innerHTML='<div id="zs" class="djs"><div class="a djbh">バッジ　'+got+' / '+tot+'</div><div class="a djbl">'+(h||'<div style="padding:30px;font-size:26px;color:#553">まだバッジはありません</div>')+'</div><button class="a djbt" id="djbb" style="left:350px">道場へ戻る</button></div>';
+  $('djbb').onclick=showDojo;fitSel();
 }
 async function dojoEnter(){await fusClose();showDojo();await fusOpen()}
 // --- 挑戦 ---
@@ -3395,7 +3442,7 @@ async function dojoBegin(i){ // 襖が閉まった状態から、1曲目へ(再�
 }
 async function dojoSong(k){
   const D=DJR,dan=D.dan,sg=D.songs[k],d=dan['d'+(k+1)];D.k=k;D.reach=k+1;
-  const sn=DJ.seen[dan.name]=DJ.seen[dan.name]||[0,0,0];sn[k]=1;DJ.unl[sg.id]=1;saveDJ();
+  const sn=DJ.seen[dk(dan)]=DJ.seen[dk(dan)]||[0,0,0];sn[k]=1;DJ.unl[sg.id]=1;saveDJ();
   const intro=`<div class="djic"><div class="djdn">${esc(dan.name)}　${k+1}/3曲目</div>${djJk(sg,210)}<div class="djt">${esc(sg.title)}</div><div class="djd">${esc(DNAME[d]||'')}</div></div>`;
   await Promise.all([(sg.store?prepSong(sg):Promise.resolve()).catch(()=>{}),fusCard(intro,1700)]);
   cur={song:sg,diff:d};testMode=false;PRAC=null;
@@ -3418,7 +3465,7 @@ async function dojoGiveUp(){ // 2回タップで終了(確認ダイアログな�
 }
 async function dojoFinish(pass){
   const D=DJR,dan=D.dan;let medal='';
-  if(pass){medal=D.bg*2<=dan.good&&D.bm*2<=dan.miss?'g':'s';const rk={s:1,g:2},old=DJ.clr[dan.name];if(!old||rk[medal]>rk[old])DJ.clr[dan.name]=medal;saveDJ();const ix=DOJO.indexOf(dan);if(!old&&DOJO[ix+1]){DJS.sel=ix+1;DJS.fresh=ix+1}} // 初めての合格: 次の巻物を選んだ状態で出す
+  if(pass){medal=D.bg*2<=dan.good&&D.bm*2<=dan.miss?'g':'s';const rk={s:1,g:2},old=DJ.clr[dk(dan)];if(!old||rk[medal]>rk[old])DJ.clr[dk(dan)]=medal;djBadge(dan,DOJO.indexOf(dan));saveDJ();const ix=DOJO.indexOf(dan);if(!old&&DOJO[ix+1]){DJS.sel=ix+1;DJS.fresh=ix+1}} // 初めての合格: 次の巻物を選んだ状態で出す
   const card=pass?`<div class="djv ${medal}"><span>${esc(dan.name)}合格</span><small>${medal==='g'?'金合格':'銀合格'}</small></div>`:'<div class="djv f"><span>失敗</span></div>';
   const res={dan,songs:D.songs,cnt:D.cnt,reach:D.reach,pass,medal,bg:D.bg,bm:D.bm,i:DOJO.indexOf(dan)};
   DJR=null;
@@ -3429,7 +3476,7 @@ async function dojoFinish(pass){
 function showDojoResult(r){
   rebuildSongs();
   ov.style.display='block';ov.className='dojo';infoC.clear();
-  const dan=r.dan,sn=DJ.seen[dan.name]||[0,0,0];
+  const dan=r.dan,sn=DJ.seen[dk(dan)]||[0,0,0];
   const htx=r.pass?dan.name+'合格':'失敗',hfs=Math.max(24,Math.min(52,Math.floor(430/Math.max(4,[...htx].length)))); // 段位名が長いときは、改行されないよう文字を小さくする
   const head=`<span class="djrv ${r.pass?r.medal:'f'}" style="font-size:${hfs}px">${esc(htx)}</span>`;
   const row=k=>{
