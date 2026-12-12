@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>AmateLus</title>
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
@@ -498,6 +498,10 @@ let autoRun=false,brk=0,nonP=0,lastFL=null,SM={W:0,unit:0}; // オート中か /
 let DJR=null; // 天照道場の挑戦中(null=通常)
 let cnt={},late=0,fast=0,fin0=0,combo=0,maxCombo=0,score=0,lostS=0,last='',lastT=-9,held=[],ptr=new Map(),pp=new Map();
 const cv=document.getElementById('c'),g=cv.getContext('2d'),ov=document.getElementById('ov');
+// ピンチやダブルタップで拡大されたまま戻らなくなるのを防ぐ(iOSのジェスチャーを止め、拡大率が1を超えたら表示倍率を戻す)
+document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
+document.addEventListener('gesturechange',e=>e.preventDefault(),{passive:false});
+if(window.visualViewport){let busy=0;visualViewport.addEventListener('resize',()=>{if(visualViewport.scale<=1.02||busy)return;busy=1;const m=document.querySelector('meta[name=viewport]');if(m){m.content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';m.content='width=device-width, initial-scale=1.0001, maximum-scale=1, user-scalable=no, viewport-fit=cover';setTimeout(()=>{m.content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';busy=0},120)}else busy=0})}
 function fit(){const d=CFG.lite?1:Math.min(2,devicePixelRatio||1); // 解像度は最大2倍まで(3倍の端末で重くなるため)
   cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;g.setTransform(d,0,0,d,0,0)}
 addEventListener('resize',fit);fit();
@@ -1066,13 +1070,23 @@ function draw(){
     if(held[i]>0){g.fillStyle='rgba(255,255,255,.16)';g.fillRect(x0,0,bw,h)}
   }
   // 架け橋: 文字の高さの所だけ、真ん中のレーンの間(黒い隙間と縁の線)をレーンと同じ色でつなぐ。上下の縁は、左右のレーンの縁の色でレーンの縁とつなげる
-  const gapR=i=>[ox+(i+1)*lw-IN-ST.bw/2,2*IN+ST.bw]; // i番目とi+1番目のレーンの間(縁の線を含む)
+  const gapR=i=>[ox+(i+1)*lw-IN-ST.bw/2-1.5,2*IN+ST.bw+3]; // i番目とi+1番目のレーンの間(縁の線を含む。境目に縁の線が薄く見えないよう、左右に1.5pxずつ余分にかぶせる)
   g.fillStyle=ST.lane;for(const [i,y0,y1] of BG){const [gx,gw]=gapR(i);g.fillRect(gx,y0,gw,y1-y0)}
   g.save();g.beginPath();g.rect(-9,-99,w+18,h+198);for(const [i,y0,y1] of BG){const [gx,gw]=gapR(i);g.rect(gx,y0,gw,y1-y0)}g.clip('evenodd'); // 架け橋の所では、つないだレーンの間の縁を引かない
   for(let i=0;i<L;i++){const x0=ox+i*lw+IN,bw=lw-2*IN;g.fillStyle=LC[i%4];g.fillRect(x0-ST.bw/2,0,ST.bw,h);g.fillRect(x0+bw-ST.bw/2,0,ST.bw,h)}
   g.restore();
   for(const [i,y0,y1] of BG)for(const yy of [y0,y1]){if(yy<0)continue;const th=ST.bw*(TILT.on?vk(yy):1); // 架け橋の上下の縁(レーンと重なる所には引かない=レーンの間だけ。左半分=左のレーンの縁の色 / 右半分=右のレーンの縁の色)
-    const [gx,gw]=gapR(i),xm=gx+gw/2;g.fillStyle=LC[i%4];g.fillRect(gx,yy-th/2,xm-gx,th);g.fillStyle=LC[(i+1)%4];g.fillRect(xm,yy-th/2,gx+gw-xm,th)}
+    const [g0,g1]=gapR(i),gx=g0+1.5,gw=g1-3,xm=gx+gw/2;g.fillStyle=LC[i%4];g.fillRect(gx,yy-th/2,xm-gx,th);g.fillStyle=LC[(i+1)%4];g.fillRect(xm,yy-th/2,gx+gw-xm,th)} // 縁はレーンの間だけ(余分にかぶせた分は除く)
+  if(DJR&&DJP){const {l,lf,nf}=DJP,gd=DJR.bg+(cnt.good||0),ms=DJR.bm+(cnt.miss||0),dn=DJR.dan;
+    for(const [nm,v,lim,i] of [['GOOD',gd,dn.good,l-2],['MISS',ms,dn.miss,l]]){
+      const X=ox+(i+1)*lw,yl=s2c(lf*1.25),yn=s2c(lf*1.25+nf*1.05),k=kxAt(yn);
+      const put=(txt,fs,col,x,y,al)=>{g.save();g.translate(0,y);if(TILT.on)g.scale(1,vk(y)); // 斜め表示でも、縦に潰れないよう補正して上向きに見せる
+        g.font=`${fs/kxAt(y)}px AmatSans,system-ui`;g.fillStyle=col;g.textAlign=al;g.fillText(txt,x,0);g.restore()};
+      g.font=`${nf/k}px AmatSans,system-ui`;const w1=g.measureText(String(v)).width;g.font=`${nf*.5/k}px AmatSans,system-ui`;const w2=g.measureText('/'+lim).width,x0=X-(w1+w2)/2;
+      put(nm,lf,'#fff',X,yl,'center');
+      put(String(v),nf,v>lim?'#ff6a6a':v*2>lim?'#ffd34a':'#fff',x0,yn,'left');
+      put('/'+lim,nf*.5,'#fff',x0+w1,yn,'left');
+    }}
   g.strokeStyle='rgba(255,255,255,.14)';g.lineWidth=1;
   const s0=spos(0,t);
   for(const bt of bars){const yb=jy-(spos(0,bt)-s0)/scr*jy;if(yb>0&&yb<h){g.beginPath();g.moveTo(0,yb);g.lineTo(w,yb);g.stroke()}}
@@ -1162,13 +1176,7 @@ function draw(){
   G.font=`${ls}px AmatSerif,Georgia,serif`;G.fillStyle=ST.cl;G.fillText('COMBO',HW/2,cy+ls*1.8);
   const fx=CFG.comboFx&&!pv&&brk===0?(nonP===0?'ap':!(cnt.good>0)?'ag':'fc'):null,by=cy+ls*1.8+ns*.95; // AP継続=青紫 / オールグレート継続=金〜緑 / フルコン継続=ピンク〜オレンジ
   G.font=`${ns}px AmatSerif,Georgia,serif`;G.fillStyle=fx?comboGrad(fx,by-ns*.75,by,G):ST.cn;G.fillText(combo,HW/2,by);G.fillStyle=ST.cn;
-  if(DJR&&DJP){const {l,lf,nf}=DJP,gd=DJR.bg+(cnt.good||0),ms=DJR.bm+(cnt.miss||0),dn=DJR.dan;
-    for(const [nm,v,lim,i] of [['GOOD',gd,dn.good,l-2],['MISS',ms,dn.miss,l]]){
-      const X=ox+(i+1)*lw,sx=tl?HW/2+(X-w/2)*kxAt(s2c(26)):X,t1=String(v),t2='/'+lim;
-      G.textAlign='center';G.fillStyle='#fff';G.font=`${lf}px AmatSans,system-ui`;G.fillText(nm,sx,lf*1.25);
-      G.font=`${nf}px AmatSans,system-ui`;const w1=G.measureText(t1).width;G.font=`${nf*.5}px AmatSans,system-ui`;const w2=G.measureText(t2).width;
-      G.textAlign='left';G.fillStyle=v>lim?'#ff6a6a':v*2>lim?'#ffd34a':'#fff';G.font=`${nf}px AmatSans,system-ui`;G.fillText(t1,sx-(w1+w2)/2,lf*1.25+nf*1.05);
-      G.fillStyle='#fff';G.font=`${nf*.5}px AmatSans,system-ui`;G.fillText(t2,sx-(w1+w2)/2+w1,lf*1.25+nf*1.05);G.textAlign='center'}
+  if(DJR&&DJP){ // 道場のGOOD/MISSの数は、ノーツの後ろ(レーンの面)に描く
   }else if(CFG.showScore&&!DJR){const fs=sfs;G.font=`${fs}px AmatSans,system-ui`;G.fillText('SCORE '+(CFG.scoreMode==='sub'?Math.max(0,Math.round(1e6-lostS)):Math.floor(score)),HW/2,fs*1.6)} // コンボボーナス(FC/AP)は含めない
   if(BT&&BT.play&&CFG.btPts)btHud(w,h);
   if(CFG.fps){G.font='12px AmatSans,system-ui';G.textAlign='left';G.fillStyle='#fff';G.fillText(FP.v+' fps',6,HH-8);G.textAlign='center'}
