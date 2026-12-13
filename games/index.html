@@ -146,7 +146,7 @@ button{font:inherit;cursor:pointer}
 .scr::after{content:'';position:absolute;left:27%;width:46%;bottom:-10px;height:11px;background:#141414;border-radius:1px 1px 4px 4px}
 .scr i{position:absolute;left:-2px;right:-2px;top:47%;height:9%;background:#6a4a1e;box-shadow:0 0 0 1px rgba(0,0,0,.3)}
 #ov.dojo{background:#000;overflow:hidden}
-#ov.set,#ov.result{zoom:var(--vu,1)} /* 設定・履歴などの固定pxの画面も、ブラウザの拡大率の影響を受けず見かけの大きさをそろえる */
+#ov.set{zoom:var(--vu,1)} /* 設定・履歴などの固定pxの画面も、ブラウザの拡大率の影響を受けず見かけの大きさをそろえる(リザルトは自動で枠に収める仕組みがあるので対象外) */
 .djs .djsn{left:78px;top:18px;padding:2px 18px;border-radius:20px;background:rgba(255,255,255,.88);font:700 28px/1.4 AmatSans,system-ui;color:#5a3a10}
 .djs .djbg{left:16px;top:8px;width:50px;height:58px;padding:0;background:none;cursor:pointer;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}.djs .djbg svg{width:100%;height:100%}
 .djs .djbh{left:50px;top:20px;font:900 44px/1.2 "Hiragino Mincho ProN","Yu Mincho",serif;color:#3a2a10;background:rgba(255,255,255,.85);border-radius:14px;padding:2px 22px}
@@ -1453,7 +1453,7 @@ function fitResult(){ // リザルト全体を、青枠(.frame)の内側に収�
   const f=$('rfit'),n=$('rin'),fr=ov.querySelector('.frame');if(!f||!n||!fr)return;
   n.style.transform='none';
   const W0=520,H0=n.offsetHeight,r=fr.getBoundingClientRect(),m=40; // m=枠の太さ+内側の余白
-  const k=Math.min((r.width-m)/W0,(r.height-m)/H0,4);
+  const k=Math.min((r.width-m)/W0,(r.height-m)/H0,1.8);
   f.style.width=W0*k+'px';f.style.height=H0*k+'px';n.style.transform=`scale(${k})`;
 }
 addEventListener('resize',()=>{if(ov.className==='result')fitResult()});
@@ -1555,7 +1555,7 @@ function ttFit(){ // タイトル画面も画面の大きさ・比率に合わ�
   w.style.transform='translate(-50%,-50%)';
   const nw=w.offsetWidth,nh=w.offsetHeight,vw=ov.clientWidth||innerWidth,vh=ov.clientHeight||innerHeight;
   if(!nw||!nh)return;
-  w.style.transform=`translate(-50%,-50%) scale(${Math.max(.4,Math.min(vw*.88/nw,vh*.86/nh,6))})`;
+  w.style.transform=`translate(-50%,-50%) scale(${Math.max(.4,Math.min(vw*.88/nw,vh*.86/nh,4))})`;
 }
 function btLeave(){
   if(BT)btP2PClose();
