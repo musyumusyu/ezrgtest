@@ -146,8 +146,7 @@ button{font:inherit;cursor:pointer}
 .scr::after{content:'';position:absolute;left:27%;width:46%;bottom:-10px;height:11px;background:#141414;border-radius:1px 1px 4px 4px}
 .scr i{position:absolute;left:-2px;right:-2px;top:47%;height:9%;background:#6a4a1e;box-shadow:0 0 0 1px rgba(0,0,0,.3)}
 #ov.dojo{background:#000;overflow:hidden}
-#ov.set,#ov.tst{zoom:var(--vu,1)}
-#ov.set.nz{zoom:1} /* 設定・履歴などの固定pxの画面も、ブラウザの拡大率の影響を受けず見かけの大きさをそろえる(リザルトは自動で枠に収める仕組みがあるので対象外) */
+#ov.set,#ov.tst{zoom:var(--vu,1)} /* 設定・履歴などの固定pxの画面も、ブラウザの拡大率の影響を受けず見かけの大きさをそろえる(リザルトは自動で枠に収める仕組みがあるので対象外) */
 .djs .djsn{left:78px;top:18px;padding:2px 18px;border-radius:20px;background:rgba(255,255,255,.88);font:700 28px/1.4 AmatSans,system-ui;color:#5a3a10}
 .djs .djbg{left:16px;top:8px;width:50px;height:58px;padding:0;background:none;cursor:pointer;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}.djs .djbg svg{width:100%;height:100%}
 .djs .djbh{left:50px;top:20px;font:900 44px/1.2 "Hiragino Mincho ProN","Yu Mincho",serif;color:#3a2a10;background:rgba(255,255,255,.85);border-radius:14px;padding:2px 22px}
@@ -2990,7 +2989,7 @@ function scoreView(cv,c,per){
   return {save,fit:()=>{V.z=fitZ;V.x=0;V.y=0;redraw()},zoom:f=>{zoomAt(vw/2,vh/2,V.z*f);redraw()}};
 }
 function showArchive(){
-  ov.style.display='flex';ov.className='set nz';
+  ov.style.display='flex';ov.className='set';
   const ss=SONGS.filter(x=>x.store&&x.impl!==false);
   if(!ss.find(x=>x.id===AR.id)){AR.id=ss[0]&&ss[0].id;AR.diff=null}
   const s=ss.find(x=>x.id===AR.id),ds=s?DIFFS.filter(([k])=>s.lv[k]>0&&s.data.charts[k]):[];
@@ -3003,7 +3002,7 @@ function showArchive(){
     h+='<div class="row" style="justify-content:center;margin-bottom:8px"><button class="sm'+(AR.view==='data'?' on':'')+'" data-v="data">データ</button><button class="sm'+(AR.view==='score'?' on':'')+'" data-v="score">譜面一覧</button>'+(AR.view==='score'?'<select id="arP" style="font-size:15px;padding:4px">'+[4,8,16].map(v=>`<option value="${v}"${v===AR.per?' selected':''}>${v}小節/列</option>`).join('')+'</select>':'')+'</div>';
     let c=null,st=null;try{c=s.data.charts[AR.diff];st=AR.view==='score'?{}:chartStats(c)}catch(e){}
     if(!st)h+='<p>この譜面は読み込めませんでした。</p>';
-    else if(AR.view==='score')h+='</div><div style="font-size:13px;color:#557;margin-bottom:4px">2本指で拡大縮小 / ドラッグで移動(PCはホイールで拡大縮小) <button class="sm" id="arF" style="font-size:13px;padding:2px 10px">全体</button> <button class="sm" id="arZi" style="font-size:13px;padding:2px 10px">＋</button> <button class="sm" id="arZo" style="font-size:13px;padding:2px 10px">－</button> <button class="sm" id="arImg" style="font-size:13px;padding:2px 10px">画像で保存</button></div><div id="arW" style="width:94vw;height:62vh;background:#000;border-radius:6px;margin:0 auto;overflow:hidden"><canvas id="arCv" style="display:block;width:100%;height:100%"></canvas></div><div>';
+    else if(AR.view==='score')h+='</div><div style="font-size:13px;color:#557;margin-bottom:4px">2本指で拡大縮小 / ドラッグで移動(PCはホイールで拡大縮小) <button class="sm" id="arF" style="font-size:13px;padding:2px 10px">全体</button> <button class="sm" id="arZi" style="font-size:13px;padding:2px 10px">＋</button> <button class="sm" id="arZo" style="font-size:13px;padding:2px 10px">－</button> <button class="sm" id="arImg" style="font-size:13px;padding:2px 10px">画像で保存</button></div><div id="arW" style="width:92%;height:300px;background:#000;border-radius:6px;margin:0 auto;overflow:hidden"><canvas id="arCv" style="display:block;width:100%;height:100%"></canvas></div><div>';
     else{
       const hx=s.hex&&s.hex[AR.diff]?HEXI.map(i=>+s.hex[AR.diff][i]):null,mx=Math.max(1,...st.dens),YM=20,W=560,H=160,PL=26,GW=W-PL,bw=GW/st.dens.length,COL=['#10c8ff','#ff66cc','#66cc33']; // 縦軸は全譜面で 0〜20個/秒 に固定
       let bars='';
@@ -3025,6 +3024,8 @@ function showArchive(){
   $('bk').onclick=showSelect;
   ov.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{AR.view=b.dataset.v;showArchive()});
   if($('arP'))$('arP').onchange=e=>{AR.per=+e.target.value;showArchive()};
+  if($('arW')){ // 譜面画像の枠: 画面の実寸から決める(縦は画面の半分まで)。倍率をかけた画面でも大きくなりすぎず、枠の外をなぞればスクロールできる
+    const z=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vu'))||1,bw=$('arW');bw.style.width=Math.round(innerWidth*.92/z)+'px';bw.style.height=Math.round(Math.max(200,innerHeight*.5)/z)+'px'}
   if($('arCv')){try{const sv=scoreView($('arCv'),s.data.charts[AR.diff],AR.per);$('arF').onclick=sv.fit;$('arZi').onclick=()=>sv.zoom(1.4);$('arZo').onclick=()=>sv.zoom(1/1.4);$('arImg').onclick=async()=>{const b=$('arImg');b.textContent='作成中…';const ok=await sv.save((s.title+'_'+DNAME[AR.diff]).replace(/[\\/:*?"<>|\s]+/g,'_')+'.png');b.textContent=ok?'画像で保存':'保存できませんでした'}}catch(e){$('arW').innerHTML='<p style="color:#fff;padding:10px">描画できませんでした: '+esc(e.message)+'</p>'}}
   if($('arS'))$('arS').onchange=e=>{AR.id=e.target.value;AR.diff=null;showArchive()};
   ov.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{AR.diff=b.dataset.d;showArchive()});
