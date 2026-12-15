@@ -2335,6 +2335,7 @@ function bindUd(){
   if($('udR'))$('udR').onclick=async()=>{const k=($('udK').value||PL.id).trim();st('復元中…');try{await udCloudLoad(k);st('復元しました。再読み込みします…');setTimeout(()=>location.reload(),700)}catch(x){st('復元できませんでした: '+x.message)}};
 }
 function flushScores(){
+  try{flushDojo()}catch(e){} // 道場の送信待ちがあれば一緒に送る
   const url=saveUrl();
   if(flushing)return flushing;
   if(!url||!CFG.sendScore||!SQ.length||navigator.onLine===false)return Promise.resolve();
@@ -3517,11 +3518,37 @@ async function dojoGiveUp(){ // 2回タップで終了(確認ダイアログな�
   if(n-GU>2500){GU=n;hm.textContent='もう一度で終了';setTimeout(()=>{if(DJR&&hm.textContent==='もう一度で終了')hm.textContent='あきらめる'},2500);return}
   GU=0;run=false;stopAudio();playUI(false);
   const D=DJR;D.cnt[D.k]={p:cnt.perfect||0,g:cnt.good||0,m:cnt.miss||0};
-  await fusClose();await dojoFinish(false);
+  await fusClose();await dojoFinish(false,true);
 }
-async function dojoFinish(pass){
+// --- 挑戦の結果をシートへ送る(Apps Script の dojo_log シート)。送れなかった分は端末に残して、次の機会に再送
+let DQ=[];try{DQ=JSON.parse(localStorage.getItem('amatDojoQ')||'[]');if(!Array.isArray(DQ))DQ=[]}catch(e){DQ=[]}
+const saveDQ=()=>{try{localStorage.setItem('amatDojoQ',JSON.stringify(DQ))}catch(e){}};
+function dojoLog(D,pass,medal,giveup){
+  if(!CFG.sendScore||!saveUrl())return;
+  const sg=k=>{const c=D.cnt[k]||{},d=D.dan['d'+(k+1)],so=D.songs[k];return {song:(so&&so.id||'')+(d?':'+d:''),p:c.p||0,g:c.g||0,m:c.m||0}};
+  DQ.push({uid:rid(),t:new Date().toISOString(),pid:PL.id,name:(PL.name||'').slice(0,16),ver:self.APP_VERSION||'',season:djSl(D.dan),dan:D.dan.name,
+    result:pass?(medal==='g'?'gold':'silver'):'fail',giveup:giveup?1:0,reached:D.reach,good:D.bg,miss:D.bm,glim:D.dan.good,mlim:D.dan.miss,songs:[sg(0),sg(1),sg(2)]});
+  saveDQ();flushDojo();
+}
+let dFlushing=null;
+function flushDojo(){
+  const url=saveUrl();if(dFlushing)return dFlushing;
+  if(!url||!CFG.sendScore||!DQ.length||navigator.onLine===false)return Promise.resolve();
+  dFlushing=(async()=>{
+    try{while(DQ.length){const batch=DQ.slice(0,20);
+      const r=await fetch(url,{method:'POST',body:JSON.stringify({dojo:{records:batch}}),redirect:'follow'});
+      let j;try{j=await r.json()}catch(e){throw Error('応答が想定外')}
+      if(!j||!j.ok)throw Error((j&&j.error)||'受付エラー');
+      const done=new Set(batch.map(x=>x.uid));DQ=DQ.filter(x=>!done.has(x.uid));saveDQ()}
+    }catch(e){}
+    dFlushing=null;
+  })();
+  return dFlushing;
+}
+async function dojoFinish(pass,giveup){
   const D=DJR,dan=D.dan;let medal='';
   if(pass){medal=D.bg*2<=dan.good&&D.bm*2<=dan.miss?'g':'s';const rk={s:1,g:2},old=DJ.clr[dk(dan)];if(!old||rk[medal]>rk[old])DJ.clr[dk(dan)]=medal;djBadge(dan,DOJO.indexOf(dan));saveDJ();const ix=DOJO.indexOf(dan);if(!old&&DOJO[ix+1]){DJS.sel=ix+1;DJS.fresh=ix+1}} // 初めての合格: 次の巻物を選んだ状態で出す
+  dojoLog(D,pass,medal,giveup);
   const card=pass?`<div class="djv ${medal}"><span>${esc(dan.name)}合格</span><small>${medal==='g'?'金合格':'銀合格'}</small></div>`:'<div class="djv f"><span>失敗</span></div>';
   const res={dan,songs:D.songs,cnt:D.cnt,reach:D.reach,pass,medal,bg:D.bg,bm:D.bm,i:DOJO.indexOf(dan)};
   DJR=null;
