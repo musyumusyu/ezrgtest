@@ -1190,7 +1190,7 @@ function draw(){
     G.restore();
   }else if(CFG.showScore&&!DJR){const fs=sfs;G.font=`${fs}px AmatSans,system-ui`;G.fillText('SCORE '+(CFG.scoreMode==='sub'?Math.max(0,Math.round(1e6-lostS)):Math.floor(score)),HW/2,fs*1.6)} // コンボボーナス(FC/AP)は含めない
   if(BT&&BT.play&&CFG.btPts)btHud(w,h);
-  if(CFG.fps){G.font='12px AmatSans,system-ui';G.textAlign='left';G.fillStyle='#fff';G.fillText(FP.v+' fps',6,HH-8);G.textAlign='center'}
+  if(CFG.fps){const ff=Math.min(HW,HH)*.034,fm=ff*.6;G.font=`${ff}px AmatSans,system-ui`;G.textAlign='left';G.fillStyle='#fff';G.fillText(FP.v+' fps',fm,HH-fm);G.textAlign='center'} // 画面の短い辺に比例
   if(t>end-2&&!DJR){ // 終了演出: ALL PERFECT / FULL COMBO / Live Clear
     const fc=brk===0,ap=fc&&nonP===0,ag=fc&&!ap&&!(cnt.good>0),yy=HH*.45;G.globalAlpha=Math.min(1,(t-(end-2))/.5);
     G.font=`${ap||fc?'italic 800 ':''}${Math.min(HW*(ap||fc?.1:.14),(ap||fc?64:90)*K)}px AmatSans,system-ui`;
