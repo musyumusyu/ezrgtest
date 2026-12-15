@@ -42,12 +42,12 @@ button{font:inherit;cursor:pointer}
 .logo i{position:absolute;left:41%;top:37%;font:italic 700 min(4.2vw,26px) AmatSans,system-ui;transform:rotate(-22.5deg);color:#b8ff90}
 .sub{font-weight:700;font-size:19px;color:#000;display:flex;align-items:center;gap:8px}
 .sub::before,.sub::after{content:'';width:46px;height:2px;background:linear-gradient(90deg,transparent,#000)}.sub::after{transform:scaleX(-1)}
-.dn{position:fixed;width:84px;height:16.3px;border-radius:8.2px;background:#10c8ff;pointer-events:none}
-.dn::after{content:'';position:absolute;inset:4.1px 7.3px;border-radius:99px;background:#fff}
+.dn{position:fixed;width:calc(84px*var(--vu,1));height:calc(16.3px*var(--vu,1));border-radius:calc(8.2px*var(--vu,1));background:#10c8ff;pointer-events:none}
+.dn::after{content:'';position:absolute;inset:calc(4.1px*var(--vu,1)) calc(7.3px*var(--vu,1));border-radius:99px;background:#fff}
 .dn.p{background:#ff66cc}
-.dn.p::before{content:'';position:absolute;left:50%;bottom:100%;width:70.7px;height:39.6px;margin-left:-35.35px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-66 -74 132 74'%3E%3Cpath d='M-62-31L0-70 62-31V-5L0-43-62-5Z' fill='%23ff66cc' stroke='%23fff' stroke-width='4'/%3E%3C/svg%3E") center/100% 100% no-repeat}
-.dn.r{background:#a040ff;border:3px solid #ff1010;box-sizing:border-box}
-.dn.r::after{inset:auto;left:50%;top:50%;width:32px;height:32px;margin:-16px 0 0 -16px;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-16 -16 32 32'%3E%3Cpath d='M-8.15-8.15L8.15 8.15M8.15-8.15L-8.15 8.15' stroke='%23ff1010' stroke-width='5.54' stroke-linecap='round'/%3E%3Cpath d='M-8.15-8.15L8.15 8.15M8.15-8.15L-8.15 8.15' stroke='%23fff' stroke-width='2.93' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+.dn.p::before{content:'';position:absolute;left:50%;bottom:100%;width:calc(70.7px*var(--vu,1));height:calc(39.6px*var(--vu,1));margin-left:calc(-35.35px*var(--vu,1));background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-66 -74 132 74'%3E%3Cpath d='M-62-31L0-70 62-31V-5L0-43-62-5Z' fill='%23ff66cc' stroke='%23fff' stroke-width='4'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+.dn.r{background:#a040ff;border:calc(3px*var(--vu,1)) solid #ff1010;box-sizing:border-box}
+.dn.r::after{inset:auto;left:50%;top:50%;width:calc(32px*var(--vu,1));height:calc(32px*var(--vu,1));margin:calc(-16px*var(--vu,1)) 0 0 calc(-16px*var(--vu,1));border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-16 -16 32 32'%3E%3Cpath d='M-8.15-8.15L8.15 8.15M8.15-8.15L-8.15 8.15' stroke='%23ff1010' stroke-width='5.54' stroke-linecap='round'/%3E%3Cpath d='M-8.15-8.15L8.15 8.15M8.15-8.15L-8.15 8.15' stroke='%23fff' stroke-width='2.93' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100% no-repeat}
 .ver{position:fixed;right:7%;bottom:5.5%;color:#fff;font-size:calc(22px*var(--vu,1));padding:calc(10px*var(--vu,1));z-index:2}
 .pb{position:fixed;top:calc(6px*var(--vu,1) + env(safe-area-inset-top));display:none;z-index:5;padding:calc(2px*var(--vu,1)) calc(12px*var(--vu,1));border-radius:99px;border:0;font-size:calc(13px*var(--vu,1))}
 #rt{left:calc(6px*var(--vu,1));background:#ff55ff;color:#3322ff}#hm{right:calc(6px*var(--vu,1));background:#66ffcc;color:#2255ff}
@@ -204,6 +204,14 @@ button{font:inherit;cursor:pointer}
 .djic .djt{font-size:30px;font-weight:700;margin-top:12px}.djic .djd{font-size:18px;margin-top:4px;color:#6a5a40}
 .djjk{position:relative;overflow:hidden;border-radius:14px;margin:0 auto;box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;color:#fff;font-size:48px}
 .djjk img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.arr{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:10px;background:#fff;border:2px solid transparent;margin:3px 0;text-align:left;cursor:pointer;min-height:48px}
+.arr .djjk{flex:none;border-radius:8px;margin:0;font-size:20px}
+.arr.on,.arr.cur{border-color:#6a7cff}.arr.on{background:#eef1ff}
+.art{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.art small{margin-left:6px;font-size:11px;font-weight:400;color:#fff;background:#ff8f4a;border-radius:8px;padding:1px 6px}
+.arbs{display:flex;gap:3px;flex:none}
+.arb{font-size:12px;font-weight:700;color:#fff;border-radius:9px;padding:1px 7px;min-width:28px;text-align:center}
+.arl{max-height:260px;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .djv{padding:22px 60px;border-radius:18px;background:rgba(40,25,10,.88);text-align:center;font:900 68px/1.2 "Hiragino Mincho ProN","Yu Mincho",serif;border:4px solid #7a4a1e}
 .djv small{display:block;font:700 26px/1.4 AmatSans,system-ui}
 .djv.g span,.djv.g small{background:linear-gradient(#fff6b0,#ffc800 55%,#b87a00);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -2988,6 +2996,17 @@ function scoreView(cv,c,per){
   };
   return {save,fit:()=>{V.z=fitZ;V.x=0;V.y=0;redraw()},zoom:f=>{zoomAt(vw/2,vh/2,V.z*f);redraw()}};
 }
+// ---- 譜面データの曲えらび: 検索つきのリスト(ジャケット・曲名・全難易度のレベル表示)。最近見た曲を上に出す
+const lvPlus=c=>{const n=Math.floor(c+1e-9);return n+(c-n>=.5-1e-9?'+':'')}; // 12.5以上は「12+」
+const arRec=()=>{try{return JSON.parse(localStorage.getItem('amatArcRecent')||'[]')}catch(e){return[]}};
+const arPush=id=>{const a=[id,...arRec().filter(x=>x!==id)].slice(0,5);try{localStorage.setItem('amatArcRecent',JSON.stringify(a))}catch(e){}};
+const AC=['#4fc3f7','#66cc66','#ffb300','#ff6b6b','#b36bff','#ff8fd0'];
+const arBadges=x=>DIFFS.filter(([k])=>x.lv[k]>0&&x.data.charts[k]).map(([k])=>`<span class="arb" style="background:${AC[DIFFS.findIndex(d=>d[0]===k)%AC.length]}">${lvPlus(x.lv[k])}</span>`).join('');
+function arRows(ss,q){
+  const rec=arRec(),qq=String(q||'').trim().toLowerCase();
+  const a=ss.filter(x=>!qq||String(x.title).toLowerCase().includes(qq)).sort((x,y)=>{const rx=rec.indexOf(x.id),ry=rec.indexOf(y.id);return (rx<0?99:rx)-(ry<0?99:ry)});
+  return a.map(x=>`<div class="arr${x.id===AR.id?' on':''}" data-id="${esc(x.id)}">${djJk(x,42)}<span class="art">${esc(x.title)}${rec.includes(x.id)&&!qq?'<small>最近</small>':''}</span><span class="arbs">${arBadges(x)}</span></div>`).join('')||'<div style="padding:10px;color:#889">見つかりません</div>';
+}
 function showArchive(){
   ov.style.display='flex';ov.className='set';
   const ss=SONGS.filter(x=>x.store&&x.impl!==false);
@@ -2997,7 +3016,9 @@ function showArchive(){
   let h='<div class="frame"></div><button class="bk" id="bk">'+IC("back")+'</button><div style="height:40px"></div><h3 style="margin:6px 0">譜面データ</h3>';
   if(!s)h+='<p>ダウンロード済みの譜面がありません。</p>';
   else{
-    h+='<div style="max-width:560px;width:90%"><select id="arS" style="width:100%;font-size:16px;padding:6px;margin-bottom:8px">'+ss.map(x=>`<option value="${esc(x.id)}"${x.id===s.id?' selected':''}>${esc(x.title)}</option>`).join('')+'</select>'
+    h+='<div style="max-width:560px;width:90%">'
+      +`<div class="arr cur" id="arCur">${djJk(s,42)}<span class="art">${esc(s.title)}</span><span class="arbs">${arBadges(s)}</span><small style="margin-left:4px;color:#557">${AR.pick?'▲':'▼'}</small></div>`
+      +(AR.pick?`<input id="arQ" type="search" placeholder="曲名で検索" value="${esc(AR.q||'')}" style="width:100%;box-sizing:border-box;font-size:16px;padding:6px;margin:6px 0"><div id="arL" class="arl">${arRows(ss,AR.q||'')}</div>`:'')
       +'<div class="row" style="justify-content:center;margin-bottom:8px">'+ds.map(([k,nm])=>`<button class="sm${k===AR.diff?' on':''}" data-d="${k}">${nm}</button>`).join('')+'</div>';
     h+='<div class="row" style="justify-content:center;margin-bottom:8px"><button class="sm'+(AR.view==='data'?' on':'')+'" data-v="data">データ</button><button class="sm'+(AR.view==='score'?' on':'')+'" data-v="score">譜面一覧</button>'+(AR.view==='score'?'<select id="arP" style="font-size:15px;padding:4px">'+[4,8,16].map(v=>`<option value="${v}"${v===AR.per?' selected':''}>${v}小節/列</option>`).join('')+'</select>':'')+'</div>';
     let c=null,st=null;try{c=s.data.charts[AR.diff];st=AR.view==='score'?{}:chartStats(c)}catch(e){}
@@ -3027,7 +3048,10 @@ function showArchive(){
   if($('arW')){ // 譜面画像の枠: 画面の実寸から決める(縦は画面の半分まで)。倍率をかけた画面でも大きくなりすぎず、枠の外をなぞればスクロールできる
     const z=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vu'))||1,bw=$('arW');bw.style.width=Math.round(innerWidth*.92/z)+'px';bw.style.height=Math.round(Math.max(200,innerHeight*.5)/z)+'px'}
   if($('arCv')){try{const sv=scoreView($('arCv'),s.data.charts[AR.diff],AR.per);$('arF').onclick=sv.fit;$('arZi').onclick=()=>sv.zoom(1.4);$('arZo').onclick=()=>sv.zoom(1/1.4);$('arImg').onclick=async()=>{const b=$('arImg');b.textContent='作成中…';const ok=await sv.save((s.title+'_'+DNAME[AR.diff]).replace(/[\\/:*?"<>|\s]+/g,'_')+'.png');b.textContent=ok?'画像で保存':'保存できませんでした'}}catch(e){$('arW').innerHTML='<p style="color:#fff;padding:10px">描画できませんでした: '+esc(e.message)+'</p>'}}
-  if($('arS'))$('arS').onchange=e=>{AR.id=e.target.value;AR.diff=null;showArchive()};
+  const arBind=()=>ov.querySelectorAll('.arr[data-id]').forEach(r=>r.onclick=()=>{AR.id=r.dataset.id;AR.diff=null;AR.pick=false;arPush(AR.id);showArchive()});
+  if($('arCur'))$('arCur').onclick=()=>{AR.pick=!AR.pick;showArchive()};
+  if($('arQ')){const q=$('arQ');q.oninput=()=>{AR.q=q.value;$('arL').innerHTML=arRows(ss,AR.q);arBind()}}
+  arBind();
   ov.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{AR.diff=b.dataset.d;showArchive()});
   if($('arJ'))$('arJ').onclick=()=>{AR.json=!AR.json;const k=ov.scrollTop;showArchive();ov.scrollTop=k};
   if($('arD'))$('arD').onclick=()=>{const t=JSON.stringify(s.data.charts[AR.diff],null,1);saveBlob((s.title+'_'+DNAME[AR.diff]).replace(/[\\/:*?"<>|\s]+/g,'_')+'.json',new Blob([t],{type:'application/json'}));$('arD').textContent='ダウンロードしました'};
@@ -3542,8 +3566,8 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
     const wait=()=>{ // プレイ中は出さず、終わってから表示
       try{if(typeof run!=='undefined'&&run){setTimeout(wait,3000);return}}catch(e){}
       const d=document.createElement('div');
-      d.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99999;background:#1b2a6b;color:#fff;border:2px solid #b69cf0;border-radius:12px;padding:10px 14px;font:700 15px/1.3 AmatSans,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 4px 16px #0008;max-width:92vw';
-      d.innerHTML='<span>新しいバージョン'+(v?' ('+v+')':'')+'があります</span><button style="font:inherit;padding:6px 12px;border-radius:8px;border:0;background:#fff;color:#1b2a6b" id="updgo">更新</button><button style="font:inherit;padding:6px 8px;border:0;background:none;color:#fff" id="updx">✕</button>';
+      d.style.cssText='position:fixed;left:50%;top:calc(10px*var(--vu,1));transform:translateX(-50%);z-index:99999;background:#1b2a6b;color:#fff;border:2px solid #b69cf0;border-radius:calc(12px*var(--vu,1));padding:calc(10px*var(--vu,1)) calc(14px*var(--vu,1));font:700 calc(15px*var(--vu,1))/1.3 AmatSans,sans-serif;display:flex;gap:calc(10px*var(--vu,1));align-items:center;box-shadow:0 4px 16px #0008;max-width:92vw';
+      d.innerHTML='<span>新しいバージョン'+(v?' ('+v+')':'')+'があります</span><button style="font:inherit;padding:calc(6px*var(--vu,1)) calc(12px*var(--vu,1));border-radius:calc(8px*var(--vu,1));border:0;background:#fff;color:#1b2a6b" id="updgo">更新</button><button style="font:inherit;padding:6px 8px;border:0;background:none;color:#fff" id="updx">✕</button>';
       document.body.append(d);
       d.querySelector('#updgo').onclick=()=>location.reload();
       d.querySelector('#updx').onclick=()=>d.remove();
