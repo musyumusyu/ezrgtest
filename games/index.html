@@ -1200,7 +1200,7 @@ const seekBtn=(id,txt,dt,side)=>{const b=document.createElement('button');b.id=i
   b.onpointerdown=e=>e.stopPropagation();
   b.onclick=()=>{if(!run||!PRAC)return;PRAC.seek=Math.max(0,Math.min(T()+dt,end-4));run=false;start()};document.body.appendChild(b)};
 seekBtn('sk1','−10秒',-10,'left');seekBtn('sk2','+10秒',10,'right');
-const playUI=v=>{if(!v)tiltOff();$('sk1').style.display=$('sk2').style.display=v&&PRAC&&cur?'block':'none';$('rt').style.display=v&&!BT&&!DJR?'block':'none';$('hm').style.display=v?'block':'none';$('hm').textContent=BT?'退出':DJR?'あきらめる':testMode?'テストへ':PRAC&&cur?'練習設定へ':'選曲へ'};
+const playUI=v=>{playFS(v);if(!v)tiltOff();$('sk1').style.display=$('sk2').style.display=v&&PRAC&&cur?'block':'none';$('rt').style.display=v&&!BT&&!DJR?'block':'none';$('hm').style.display=v?'block':'none';$('hm').textContent=BT?'退出':DJR?'あきらめる':testMode?'テストへ':PRAC&&cur?'練習設定へ':'選曲へ'};
 let LG=0; // ループの世代。リトライ連打で古いループが生き残って、フレームごとの処理が倍々に増えるのを防ぐ
 function loop(g){
   if(!run||g!==LG)return;
@@ -2048,22 +2048,32 @@ const fsLabel=()=>IC('full','d')+(fsOn()?'全画面を解除':'全画面');
 function fsNote(t){ // 非対応・拒否されたときの案内を、いま開いている画面に出す
   if($('tgo')){tMsg=[t];showTest()}else{msg=t;show(false)}
 }
-let FSWANT=false; // 全画面にしたい状態(下端スワイプなどで勝手に解除されたら、次のタッチで戻す)
+let PLAYFS=false; // 全画面のまま音ゲーを始めたときだけ、プレイ中に立つ。立っている間は全画面を維持する(それ以外では強制しない)
 function toggleFS(){
   const d=document,el=d.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen,ex=d.exitFullscreen||d.webkitExitFullscreen;
   const no='この環境では全画面にできません(iPhoneのSafariは非対応。共有→ホーム画面に追加から開くと全画面で遊べます)';
   try{
-    if(fsOn()){FSWANT=false;ex&&ex.call(d);return}
+    if(fsOn()){ex&&ex.call(d);return}
     if(!rq){fsNote(no);return}
-    FSWANT=true;const r=rq.call(el);if(r&&r.catch)r.catch(()=>fsNote(no));
+    const r=rq.call(el);if(r&&r.catch)r.catch(()=>fsNote(no));
   }catch(e){fsNote(no)}
 }
-['fullscreenchange','webkitfullscreenchange'].forEach(k=>document.addEventListener(k,()=>{document.querySelectorAll('.fsb').forEach(b=>b.innerHTML=fsLabel());try{fit()}catch(e){}}));
-document.addEventListener('click',e=>{ // プレイ中に全画面が勝手に解除されたら、次のタップ(離した後)で全画面に戻す。タッチのみ
-  if(!FSWANT||fsOn()||e.pointerType!=='touch'||!run)return; // 戻すのは、譜面が動いている間だけ
-  const el=document.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen;
-  try{const r=rq&&rq.call(el);if(r&&r.catch)r.catch(()=>{FSWANT=false})}catch(x){FSWANT=false}
-},true);
+function fsReq(){ // 全画面を要求(失敗しても無視)
+  if(fsOn())return;const el=document.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen;
+  try{const r=rq&&rq.call(el,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{})}catch(e){}
+}
+function fsKeys(){ // 全画面中のEscを長押しでしか解除できないようにする(Chrome系のみ)
+  try{const k=navigator.keyboard;if(!k)return;if(PLAYFS&&fsOn()){k.lock&&k.lock(['Escape']).catch(()=>{})}else k.unlock&&k.unlock()}catch(e){}
+}
+function playFS(v){ // 音ゲーの開始/終了で呼ぶ
+  PLAYFS=v?(PLAYFS||fsOn()):false;fsKeys(); // 全画面で始めたときだけ強制する(解除した状態で始めたら強制しない)。リトライ時は直前の状態を引き継ぐ
+}
+['fullscreenchange','webkitfullscreenchange'].forEach(k=>document.addEventListener(k,()=>{
+  document.querySelectorAll('.fsb').forEach(b=>b.innerHTML=fsLabel());try{fit()}catch(e){}
+  fsKeys();if(PLAYFS&&!fsOn()){fsReq();setTimeout(fsReq,60);setTimeout(fsReq,300)} // 解除されたら即座に戻しにいく(ジェスチャー無しだと拒否されることがあるので、次の操作でも戻す)
+}));
+['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click','keydown','keyup'].forEach(k=>window.addEventListener(k,()=>{if(PLAYFS&&!fsOn())fsReq()},{capture:true,passive:true})); // プレイ中は、どんな操作でも全画面に戻す
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&PLAYFS&&!fsOn())fsReq()});
 // ===== 譜面テスト(開発用): 楽曲データと譜面JSONを入れるだけでテストプレイ =====
 let testMode=false,tInfo=null,tMsg=[],TC={sb:'',eb:'',off:'',auto:false,metro:false};
 try{const o=JSON.parse(localStorage.getItem('amatTest')||'{}');TC.auto=!!o.auto;TC.metro=!!o.metro}catch(e){}
